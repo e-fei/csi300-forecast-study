@@ -1,12 +1,12 @@
 # Five-Day Price Prediction and Portfolio Selection in CSI 300 A-Shares
 
-[Research project page](https://csi300-forecast-study.lyfscut.chatgpt.site) · [Original account results](examples/five-accounts.csv) · [Forecast error estimates](evidence/paper-20261210-a/price-uncertainty.csv)
+[Research project page](https://e-fei.github.io/csi300-forecast-study/) · [Original account results](examples/five-accounts.csv) · [Forecast error estimates](evidence/paper-20261210-a/price-uncertainty.csv)
 
 This coursework study compares five-day stock price forecasts and executable portfolio rankings on the Shanghai and Shenzhen main-board subset of the CSI 300. Each simulated account starts with CNY 100,000 on 10 October 2025 and ends on 23 October 2026. The registered LightGBM rank portfolio returned −0.33%, 8.49 percentage points above the dividend-inclusive benchmark, with a 9.61% maximum drawdown.
 
 ## Explore the release
 
-- Open [site/index.html](site/index.html) in a browser after cloning, or visit the hosted page. The headline chart switches between after-cost return and maximum drawdown.
+- Open [docs/index.html](docs/index.html) in a browser after cloning, or visit the hosted page. The headline chart switches between after-cost return and maximum drawdown.
 - [The factor dictionary](evidence/model-20261128-a/factor-dictionary.csv) gives the formulas for all 20 inputs. [The training configuration](configs/master-matrix-v1.json) defines the historical splits, ablations, seeds and ensemble.
 - [Original five-day errors](examples/five-day-price.csv) are in CNY per share. The [rank diagnostics](examples/rank-scores.csv) correlate predictions with subsequent open-to-open returns. [Nine exploratory accounts](evidence/master-explore-20261206-e/comparison.csv) use design choices made after observing the formal window.
 - [Historical cost and rebalancing tests](evidence/history-sensitivity-20261209-a/comparison.csv) use three separate years. [Corrected blend histories](evidence/blend-history-fix-20261209-a/comparison.csv) document results with the final ranking tree.
@@ -19,7 +19,7 @@ From the checkout root, use Python 3.12+ for the following examples. Both the sy
 ```sh
 python3 -m unittest discover -s tests -p test_tdx_intake.py -v
 python3 scripts/plot_history_sensitivity.py evidence/history-sensitivity-20261209-a returns.svg
-python3 -m http.server 8000 --directory site
+python3 -m http.server 8000 --directory docs
 ```
 
 Open http://localhost:8000 after starting the server. The CSVs in examples/ are aggregate outputs from the frozen runs. The tests construct an artificial binary price record and validate date alignment and unchanged-price forecasts.
