@@ -1,0 +1,13 @@
+{
+  "label_run": "lgb-labels-20261128-a", "training_run": "lgb-retrain-20261128-a", "halts_run": "lgb-halt-20261128-a",
+  "training_manifest": "bc05c1029174f0cf48c187d98456f4146ab04439d7ab2994758798ac770cb068",
+  "quote_sha256": "f669e8ee2b9d4b0e8ff8d301c9706d42193bc2e7bc28ad50674a823425e65d41",
+  "stress_sha256": "6ecd8bbc99741960c7d98b811f648833c4b5817a6aacda3472304700445a6287",
+  "years": [2022, 2023, 2024], "seed": 73, "rounds": 80, "slippage_bp": 5, "turnover_limit": 2,
+  "valuation_only_halts": [{"symbol":"sh601989","start":"2024-09-03","last":"2024-09-18","resume":"2024-09-19","start_notice":"2024-047","resume_notice":"2024-052"}],
+  "issuer_disclosures": {
+    "601989-2024-047.pdf": {"url":"https://static.cninfo.com.cn/finalpage/2024-09-03/1221114931.PDF","sha256":"f89b2b37ae5284b385b0196bfbdbba5a0094f88e58b810286c10c6517390c643"},
+    "601989-2024-052.pdf": {"url":"https://notice.10jqka.com.cn/api/pdf/83b3a381673c8cbc.pdf","sha256":"e810eeed60496480b84bb20f8dc9f5590e36f1099e6918ccc143097542a0d929"}
+  },
+  "scope": "Development only. Add verified labels only for nine entirely missing historical names; do not infer exchange limits from OHLC. Refit the same relative-rank model, use prior-close budget/slots for all three policies; no selection on results."
+}

@@ -1,0 +1,12 @@
+{
+  "train_run": "cutoff-fit-20261129-a", "train_manifest_sha256": "ff6feb3c3490e12cbbf9f48e9285903ede5ee5302902dd8919b890f403b51aa0",
+  "cutoff": "2025-10-10", "end": "2026-10-23", "opening_anchor": "2025-10-09", "lookback_sessions": 21,
+  "price": ["unchanged", "ridge", "lightgbm"], "rank": ["momentum20", "price_head", "repaired"],
+  "remaining_comparisons": {"model": "MASTER", "paired_seeds": [0,1,2,3,4], "price": "mean of five price heads", "rank": "mean of five rank percentiles", "fusion": "fixed 50% tree and 50% MASTER; average prices or rank percentiles separately"},
+  "inventory_sha256": "cee0cd1248c2152eecd72f7bce902e8fe8f30947d6c429afd52963d1407473a0",
+  "october_notice": {
+    "notice-20260909.json": ["def41ba6a5f2c68ad4c1ca7e1dfa8284c56a41b9bde41a9d76872d23b99165b8", "https://www.csindex.com.cn/csindex-home/announcement/queryAnnouncementById?id=3006227&lang=cn"],
+    "changes-20261019.xlsx": ["213f7d73d5715f584c0ba4b930b578d5b6303ad535afd913e66c7459a95a8383", "https://oss-ch.csindex.com.cn/notice/20261013171630-附件：指数样本调整名单.xlsx"],
+    "cinda-delisting.html": ["cf2e492d3c65946dfcc3ab2499729d4058862a1c1d9ad550908ebaf65a4184a1", "https://www.sse.com.cn/disclosure/announcement/listing/stock/c/c_20261012_10834561.shtml"]
+  }
+}

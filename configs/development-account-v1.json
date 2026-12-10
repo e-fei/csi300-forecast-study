@@ -1,0 +1,12 @@
+{
+  "years": [2022, 2023, 2024], "parent": "signals-20261128-a", "snapshot": "dev-account-20261128-v1",
+  "models": ["momentum20", "lightgbm"], "initial_cent": 10000000, "slots": 10, "hold_buffer": 20,
+  "members": "Filter the frozen monthly signal list against the dated 510330 PCF at signal close; verify buyers again at execution, no replacement using the next day's information. ETF basket is positive corroboration, not an official full membership history.",
+  "risk": "min(1, train-median trailing 20-session H00300 return SD / current trailing 20-session SD); training starts 2018-01-01; pre-2018 returns for lookback only",
+  "commission": "0.0003", "minimum_cent": 500, "transfer_change": "2022-04-29", "transfer_before": "0.00002", "transfer_after": "0.00001",
+  "stamp_change": "2023-08-28", "stamp_before": "0.001", "stamp_after": "0.0005", "slippage_bp": 5,
+  "execution": "Signal-close sizing in lots of 100; sell first, buy in signal rank order. Never replace an unaffordable name. Charge 5 bp as an explicit cash friction on open notional, not a fabricated tick price; daily valuation, no terminal liquidation.",
+  "dividend_tax": "FIFO, age at sell: up to one calendar month 20%, up to one year 10%, thereafter zero; cash and taxable bonus shares, not capitalisation shares. Equity at ex date, pay at end of actual payment session.",
+  "hf_repo": "ellendan/a-share-prices", "hf_rev": "c74a2d70361e8cae2a9093e1e293e31e6c421d62", "hf_sha256": "0f34259467c41bebe04a47bfc86f492df1b6fd88c199a28835ed67ffeb110152",
+  "scope": "Historical development only; six independent accounts. Missing opening constraints block a fill. Unknown material corporate action, or unexplained missing mark on a held share, blocks a verified result. No official-period orders or returns."
+}

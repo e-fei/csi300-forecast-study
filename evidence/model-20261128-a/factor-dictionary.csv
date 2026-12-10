@@ -1,0 +1,21 @@
+factor,group,formula
+ret1,trend,C[t]/C[t-1]-1
+ret5,trend,C[t]/C[t-5]-1
+ret10,trend,C[t]/C[t-10]-1
+ret20,trend,C[t]/C[t-20]-1
+close_ma5,trend,"C[t]/mean(C,5)-1"
+close_ma20,trend,"C[t]/mean(C,20)-1"
+vol5,risk,"std(ret1,5,ddof=0)"
+vol20,risk,"std(ret1,20,ddof=0)"
+range1,risk,(H-L)/C
+range5,risk,"mean((H-L)/C,5)"
+close_pos,risk,(C-L)/(H-L); 0.5 if H=L
+down20,risk,"sqrt(mean(min(ret1,0)^2,20))"
+volume_rel1,activity,"log(mean(V,1)/mean(V,20))"
+volume_rel5,activity,"log(mean(V,5)/mean(V,20))"
+amount_rel1,activity,"log(mean(A,1)/mean(A,20))"
+amount_rel5,activity,"log(mean(A,5)/mean(A,20))"
+mkt_ret1,market,I[t]/I[t-1]-1; I=CSI300 price index close
+mkt_ret5,market,I[t]/I[t-5]-1; I=CSI300 price index close
+mkt_ret20,market,I[t]/I[t-20]-1; I=CSI300 price index close
+mkt_vol20,market,"std(mkt_ret1,20,ddof=0)"

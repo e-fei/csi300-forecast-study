@@ -1,0 +1,14 @@
+{
+  "run_family": "D16-D18 development prediction and selection",
+  "first_signal": "2018-01-01", "last_date": "2024-12-31", "calendar_start": "2017-11-01",
+  "validation_years": [2022, 2023, 2024], "index_code": "399300.SZ", "snapshot": "20261128-v1",
+  "membership": "last complete 300-name observation of the preceding calendar month; main board only",
+  "main_board_prefixes": {"SH": ["600", "601", "603", "605"], "SZ": ["000", "001", "002", "003"]},
+  "targets": {"price_close_horizon": 5, "rank_entry_open": 1, "rank_exit_open": 6},
+  "ridge_alpha_per_sample": 0.01, "rounds": 80, "threads": 4, "seed": 73,
+  "tree_params": {"learning_rate": 0.035, "num_leaves": 15, "min_data_in_leaf": 300,
+    "max_bin": 127, "lambda_l2": 10.0, "feature_fraction": 1.0, "bagging_fraction": 1.0,
+    "bagging_freq": 0, "deterministic": true, "force_col_wise": true, "verbosity": -1},
+  "groups": ["trend", "risk", "activity", "market"], "rank_min_names": 10, "top_k": 10,
+  "showcase_year": 2024, "showcase_symbol": "sh600036"
+}

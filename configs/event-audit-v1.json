@@ -1,0 +1,29 @@
+{
+  "snapshot": "20261128", "pypdf": "6.21.4", "period": ["2025-10-10", "2026-10-23"],
+  "fee_fixture": {"initial_cent": 10000000, "commission": "0.0003", "minimum_cent": 500, "transfer": "0.00001", "slippage_bp": 0},
+  "dividend": {"symbol": "sh600036", "record": "2024-07-10", "ex": "2024-07-11", "pay": "2024-07-11", "yuan_per_share": "1.972"},
+  "halt": {"symbol": "sh601211", "start": "2024-09-06", "resume": "2024-10-10"},
+  "reviews": [
+    {"year": "2025", "publish": "2025-11-28", "old": "2025-12-12", "new": "2025-12-15", "out": "000800", "in": "002384"},
+    {"year": "2026", "publish": "2026-05-29", "old": "2026-06-12", "new": "2026-06-15", "out": "000786", "in": "000988"}
+  ],
+  "files": {
+    "notice-2025.json": ["3e062839d32df77d94a135db0c9bd7eeae33e68998f1418163452b2e320ef9e5", "https://www.csindex.com.cn/csindex-home/announcement/queryAnnouncementById?id=3006000&lang=cn"],
+    "notice-2026.json": ["e878da9770dd4b9697c019d46816ff6a110386ae2a65eac80294497b64737fe2", "https://www.csindex.com.cn/csindex-home/announcement/queryAnnouncementById?id=3006137&lang=cn"],
+    "review-2025.pdf": ["e8d0279d40e5e351d16a5e95a7cd177651d7704fe588c318e1af4bd5ac87e268", "https://oss-ch.csindex.com.cn/notice/20251128165753-附件：部分指数样本调整名单.pdf"],
+    "review-2026.pdf": ["63301b60a2a2040c4bdd97c7db5021afc8425e1f0473b96dc0b472a39ba25d32", "https://oss-ch.csindex.com.cn/notice/20260529155822-附件：部分指数样本调整名单.pdf"],
+    "pcf-20251212.json": ["4156557a7c8431131ba8c4944671f95a38ca0114be44869dc9f6174753d0e21e", "https://www.chinaamc.com/front/front/out/etf/tradeList", "POST", "fundCode=510330&queryDate=2025-12-12&instType="],
+    "pcf-20251215.json": ["4cf86b3e3aec8f437cd213b9fbb33e8415b391eed0dd2908a7a270a43d15218b", "https://www.chinaamc.com/front/front/out/etf/tradeList", "POST", "fundCode=510330&queryDate=2025-12-15&instType="],
+    "pcf-20260612.json": ["5e7f5b3cb5681a2dcacc2fc74114b2e344378a4ad8ef9149ce8af21879c48564", "https://www.chinaamc.com/front/front/out/etf/tradeList", "POST", "fundCode=510330&queryDate=2026-06-12&instType="],
+    "pcf-20260615.json": ["4ba817716d7c2028dadc56bd6acb2e257bb7c5dcf04dbc9d7402ba3237c25df8", "https://www.chinaamc.com/front/front/out/etf/tradeList", "POST", "fundCode=510330&queryDate=2026-06-15&instType="],
+    "H00300.json": ["d3e6c85addd390502a4e55496ddf7332d3d032c50fb51de8afdd3867456dfe5b", "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=H00300&startDate=20251010&endDate=20261023"],
+    "factsheet.pdf": ["3eb8fd279126c75ef52608fbdbe4397cc722fb93662b8a13dd9665a7110d1ab8", "https://oss-ch.csindex.com.cn/static/html/csindex/public/uploads/indices/detail/files/zh_CN/000300factsheet.pdf"],
+    "cmb-dividend.pdf": ["967e9d3dc72e8348417ab3b722174ce3b354b8fd85291a85fc4d2282b3aa42ae", "https://static.cninfo.com.cn/finalpage/2024-07-04/1220527141.PDF"],
+    "gtja-halt.pdf": ["8050d260ba7c1b3ad1bdc8430745a0e5f90dac48cbe757765d5f9e9306993059", "https://static.cninfo.com.cn/finalpage/2024-09-06/1221149207.PDF"],
+    "gtja-resume.pdf": ["13b08f8ca09204f0eedfae24c92dcbadc80cca4dcfe7cbfd55436213bf9f1c7c", "https://static.cninfo.com.cn/finalpage/2024-10-10/1221356683.PDF"],
+    "sse-2023.docx": ["7aa2319f6dcf597be1e86b3b69d7c2ad0e6acb2a5d0cc6be48a01af602fded40", "https://www.sse.com.cn/lawandrules/sselawsrules2025/repeal/rules/c/10824490/files/dcbe58edb194451d93f19b1f7dd8fb4c.docx"],
+    "transfer-notice.html": ["75b1d3ca4c4559be1534846c9c0b065df1694177de16334274419f36df0d9a1a", "https://jrj.wuhan.gov.cn/ynzx_57/xwzx/202204/t20220429_1964160.shtml"],
+    "case-prices.json": ["d2c1100cb919763ac78d9f0a06b94ac06cb18b9829525932fa4778b975234760", "https://www.dolthub.com/api/v1alpha1/chenditc/investment_data/master", "SQL", "SELECT tradedate,symbol,open,close FROM final_a_stock_eod_price AS OF '3u6lh4is4alt7ec4p8vfq74j083d7s16' WHERE (symbol='SH600036' AND tradedate IN ('2024-07-10','2024-07-11')) OR (symbol='SH601211' AND tradedate IN ('2024-09-05','2024-09-06','2024-10-10')) ORDER BY tradedate,symbol"],
+    "case-limits.json": ["e893877131e7c032d1e83ca0957ee969367f6b634761d7df58cabcd2e877a846", "https://www.dolthub.com/api/v1alpha1/chenditc/investment_data/master", "SQL", "SELECT * FROM final_a_stock_limit AS OF '3u6lh4is4alt7ec4p8vfq74j083d7s16' WHERE (symbol='SH600036' AND tradedate='2024-07-10') OR (symbol='SH601211' AND tradedate='2024-09-05') ORDER BY tradedate"]
+  }
+}

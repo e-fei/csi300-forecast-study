@@ -1,0 +1,6 @@
+{
+  "quote_run": "formal-open-20261129-b", "quote_manifest": "890a9a4b11e2e12b7fee5d69f3fff6139571bfe6cf6247cdb6b0a93817628725",
+  "actions_inventory": "714c825a155c88884e5510303878d9e40ab8e3f4eb1dcd16d82c37721f919571",
+  "price_index": "000300-formal.json", "price_index_sha256": "da0166c3f5e621fd47b0a7c133705cdee98232e0be21071b8aa4eb188d44bb38",
+  "price_index_url": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=000300&startDate=20251010&endDate=20261023"
+}

@@ -1,0 +1,22 @@
+{
+  "experiment": "D11/D12: data coverage and historical unchanged-price control",
+  "research_cutoff": "2025-10-10",
+  "archive_url": "https://data.tdx.com.cn/vipdoc/hsjday.zip",
+  "source_page": "https://www.tdx.com.cn/article/vipdata.html",
+  "snapshot": "20261127",
+  "archive_etag": "\"6b09383e-210f9c37\"",
+  "archive_bytes": 554671159,
+  "archive_sha256": "add26cca878ba88324d594f4074f206f89463c7e1f22c5832536b5b021a122fc",
+  "calendar_api": "https://www.dolthub.com/api/v1alpha1/chenditc/investment_data/master",
+  "calendar_commit": "3u6lh4is4alt7ec4p8vfq74j083d7s16",
+  "historical_years": [2022, 2023, 2024],
+  "investment": ["2025-10-10", "2026-10-23"],
+  "price_horizon_sessions": 5,
+  "stocks": ["sh600000", "sh600036", "sh600519", "sh601318", "sz000001", "sz000800", "sz002384", "sz000786", "sz000988", "sz000858"],
+  "price_index": "sh000300",
+  "course_index": "sz399006",
+  "course_file": "SZ#399006.txt",
+  "course_sha256": "c0d3b17d9f6d06f5eb4750533af4ea76d4aa752dadbec7809df9adebd71665c8",
+  "investment_calendar_file": "evidence/data-scout-20261127/responses.json",
+  "investment_calendar_sha256": "c6fa827c7ce84084ae68bd4b6bab9d1c80342585b9c14125cd9f4ca85b3557b3"
+}

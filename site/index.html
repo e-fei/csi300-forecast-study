@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Five-day price forecasts, executable stock rankings and net portfolio outcomes in the CSI 300 A-share market.">
+<title>CSI 300 A-Shares · Five-Day Price Prediction and Portfolio Selection</title>
+<link rel="stylesheet" href="style.css"><script src="results.js" defer></script>
+</head>
+<body><a class="skip" href="#main">Skip to study</a>
+<header><div class="wrap nav"><a class="brand" href="#main"><span aria-hidden="true">◈</span> CSI 300 Study</a><nav aria-label="Sections"><a href="#method">Method</a><a href="#results">Results</a><a href="https://github.com/e-fei/csi300-forecast-study">GitHub ↗</a></nav></div></header>
+<main id="main">
+<div class="hero"><div class="wrap hero-grid"><div class="intro">
+<p class="overline">Quantitative finance · Research project</p><h1>Five-Day Price Prediction and Portfolio Selection in <em>CSI 300 A-Shares</em></h1>
+<p class="by">Single-author coursework study · 2026</p>
+<p class="lede">Can five-day forecasts guide a ten-stock portfolio through a falling market? We test two model families against a momentum rule, from closing signals to next-session orders.</p>
+<div class="actions"><a class="primary" href="https://github.com/e-fei/csi300-forecast-study">View source code ↗</a><a href="#results">Read the results ↓</a></div>
+</div>
+<figure class="feature"><figcaption><span class="overline">Formal investment period</span><h2>Portfolio outcomes</h2><span class="date">10 Oct 2025 — 23 Oct 2026</span></figcaption>
+<div class="switch" role="group" aria-label="Chart measure"><button type="button" data-mode="return" aria-pressed="true">Net return</button><button type="button" data-mode="drawdown" aria-pressed="false">Max. drawdown</button></div>
+<div id="bars" aria-live="polite"></div><noscript>The complete results are in Table 1 below.</noscript>
+<p class="note" id="metric-note">Percentage change from CNY 100,000 after fees and taxes. The benchmark includes dividends.</p></figure></div></div>
+<div class="wrap paper"><section id="results"><p class="overline">Empirical results</p><h2>Ranking winners in a falling market</h2><p>The LightGBM ranker finished at CNY 99,674.69. That was a loss of CNY 325.31, while the CSI 300 Total Return Index fell 8.82%. The momentum account earned 8.59% and experienced the largest drawdown among the five strategies.</p>
+<div class="tablebox"><table id="accounts"><caption>Table 1. Frozen strategies and dividend-inclusive benchmark, net of simulated account costs.</caption><thead><tr><th scope="col">Account</th><th scope="col">Net return</th><th scope="col">Excess¹</th><th scope="col">Max. drawdown</th></tr></thead><tbody>
+<tr><th scope="row">LightGBM rank</th><td>−0.33%</td><td>+8.49 pp</td><td>9.61%</td></tr>
+<tr><th scope="row">LightGBM price</th><td>−4.89%</td><td>+3.93 pp</td><td>14.39%</td></tr>
+<tr><th scope="row">MASTER rank</th><td>−3.47%</td><td>+5.35 pp</td><td>9.27%</td></tr>
+<tr><th scope="row">50:50 rank blend</th><td>−0.04%</td><td>+8.78 pp</td><td>8.77%</td></tr>
+<tr><th scope="row">20-day momentum</th><td>+8.59%</td><td>+17.40 pp</td><td>18.66%</td></tr>
+<tr><th scope="row">CSI 300 total return</th><td>−8.82%</td><td>0.00 pp</td><td>19.23%</td></tr>
+</tbody></table></div><p class="foot">¹ Cumulative net return less the CSI 300 Total Return Index, in percentage points.</p></section>
+<section id="method"><p class="overline">Method</p><h2>One market, two prediction targets</h2><p>Daily TongdaXin prices and volumes supply 16 stock factors. Four market factors describe index returns and volatility. Within each model family, one regressor forecasts the unadjusted close five sessions ahead. Another ranks the return from buying at the next open and holding for five sessions, including corporate entitlements.</p>
+<figure class="diagram"><a href="assets/architecture.png" aria-label="Open the full-resolution model architecture diagram"><img width="2952" height="1340" src="assets/architecture.png" alt="LightGBM fits 80 additive trees. MASTER gates eight days of stock inputs, applies four-head temporal attention and two-head cross-stock attention, then pools over time."></a><figcaption>Figure 1. Implementations used in the study. Select the diagram for a larger view.</figcaption></figure>
+<div class="duo"><article><h3>Historical validation</h3><p>Two NVIDIA A800 GPUs ran 120 fits across three historical years, four architecture settings, five seeds and two targets. The full MASTER ensemble had mean daily rank correlations of 0.037, 0.055 and 0.089 in 2022, 2023 and 2024.</p></article><article><h3>Execution and audit</h3><p>Each account starts with CNY 100,000. Orders use prior-close resources and face board lots, price limits, taxes and slippage. Qlib independently recomputed rank correlation and drawdown. A separate ledger reconciled 1,260 closing balances to the cent.</p></article></div></section>
+<section><p class="overline">Forecast evaluation</p><h2>Does the forecast beat an unchanged price?</h2><p>Across 60,635 stock-days, the equal-weight price forecast had a mean absolute error of CNY 1.8430 per share. Keeping the latest close gave CNY 1.8448. A paired 95% interval for the improvement spans −0.0061 to +0.0092 yuan per share. The price evidence is compatible with little difference between the two forecasts.</p></section>
+<section class="explore"><p class="overline">Post-period exploration</p><h2>What changes when momentum carries more weight?</h2><p>After reviewing the formal outcomes, we tested a blend of 75% momentum and 25% LightGBM rank. It earned 9.84% with a 10.00% maximum drawdown. The same specification returned −23.18% in the 2022 replay. A subsequent period is needed to evaluate this design independently.</p></section>
+<section class="resources"><p class="overline">Resources</p><h2>Code and research materials</h2><ul><li><a href="https://github.com/e-fei/csi300-forecast-study">Study repository ↗</a><span>Data processing, models, execution, evaluation and replication instructions.</span></li><li><a href="https://github.com/SJTU-DMTai/MASTER">MASTER authors’ implementation ↗</a><span>MIT-licensed network core used for temporal and cross-stock attention.</span></li><li><a href="https://github.com/microsoft/qlib">Microsoft Qlib ↗</a><span>Independent calculation of rank correlation and compounded drawdown.</span></li></ul></section>
+</div></main><footer><div class="wrap"><span>CSI 300 A-Share Investment Study</span><a href="#main">Back to top ↑</a></div></footer></body></html>

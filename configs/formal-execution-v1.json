@@ -1,0 +1,7 @@
+{
+  "opening_run": "formal-issue-20261129-a", "opening_manifest": "2a8c1a14c9d9f4b897d75c25b21ceb8f85909e57d2e4caa95d7cea24eac62832",
+  "signals_run": "formal-panel-20261129-a", "signals_manifest": "66d74b02e1ade46d31ab53ec4dc581e278d66f072ae19c2a59ab5b9518bdafe0",
+  "rq_inventory": "9247b892807c70b28562864ee101b6c0c7e6ead1997e366f2e8b2a6a8fa860ca",
+  "rq_version": "202611", "h5py": "3.15.1", "pypdf": "6.21.4",
+  "initial_cash_cent": 10000000, "single_side_slip_bp": 5, "slots": 10, "keep": 20, "ranking_exit_cap": 2
+}

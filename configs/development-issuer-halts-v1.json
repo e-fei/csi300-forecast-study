@@ -1,0 +1,10 @@
+{
+  "intervals": [
+    {"symbol": "sh601211", "start": "2024-09-06", "last": "2024-10-09", "resume": "2024-10-10", "start_notice": "2024-055", "resume_notice": "2024-065"}
+  ],
+  "notices": {
+    "2024-055": {"file": "issuer-2024-055.pdf", "url": "https://static.cninfo.com.cn/finalpage/2024-09-06/1221149207.PDF", "sha256": "8050d260ba7c1b3ad1bdc8430745a0e5f90dac48cbe757765d5f9e9306993059", "page": 1},
+    "2024-065": {"file": "issuer-2024-065-cninfo.pdf", "url": "https://static.cninfo.com.cn/finalpage/2024-10-10/1221356683.PDF", "sha256": "13b08f8ca09204f0eedfae24c92dcbadc80cca4dcfe7cbfd55436213bf9f1c7c", "page": 1}
+  },
+  "use": "Only substantiate a missing close on shares already held. Orders cannot read halt intervals or future resumption dates."
+}

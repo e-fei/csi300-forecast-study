@@ -1,0 +1,20 @@
+{
+  "purpose": "D40 historical pipeline acceptance, not a promotion or a trading run",
+  "first_train": "2018-01-02", "fit_end": "2023-09-28",
+  "first_valid": "2023-10-09", "valid_end": "2023-12-29",
+  "first_test": "2024-01-02", "last_test": "2024-12-31",
+  "seed": 0, "sequence": 8, "stock_features": 16, "market_features": 4,
+  "price_horizon": 5, "rank_entry": 1, "rank_exit": 6,
+  "price_training_units_per_return": 100, "normalization_clip": 5,
+  "missing_lags": "per-feature fit-period mean (zero after scaling); never remove a current eligible name",
+  "t_heads": 4, "s_heads": 2, "beta": 5, "dropout": 0.5,
+  "cpu_pilot": {"width": 32, "max_epochs": 4, "patience": 1, "lr": 0.0005, "threads": 4},
+  "a800_timing": {"width": 256, "warmup_epochs": 1, "timed_epochs": 3, "lr": 0.00001},
+  "early_stop": "per target, lowest earlier-validation daily mean of masked mean squared errors; first wins ties",
+  "training": "Adam; one complete eligible cross-section per update, masked loss; shuffle training dates only; clip gradient norm at 1",
+  "audit_asof": ["2024-01-02", "2024-06-28", "2024-12-23"],
+  "showcase_date": "2024-01-02", "rank_min_names": 10,
+  "upstream_commit": "de8f58557096abde4216a701b35fc4368158d111",
+  "core_sha256": "e5f6feeceb9da03e91d883704ae7f8c3ea5269cfa5971dcb309b44643259bd6c",
+  "license_sha256": "092708495d13ce475c76f1a25b52f3aa15ae0bae490a245eb2378d0d543ab736"
+}

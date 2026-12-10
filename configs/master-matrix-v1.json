@@ -1,0 +1,14 @@
+{
+  "run_id": "master-matrix-20261129-a", "final_id": "master-cutoff-20261129-a",
+  "base_sha256": "06b3239a37c093783c5c91548db85439f337d721b0edea7ce01428fbd7705a51",
+  "reference_fit_2024_sha256": "26e424f5b90eff4f6996953f949837c5ecc22cdf394c487f5298a1e495d52318",
+  "years": [2024, 2023, 2022], "variants": ["full", "no_market", "no_peers", "neither"], "seeds": [0,1,2,3,4],
+  "tasks": ["price", "ranking"], "width": 256, "lr": 0.00001, "max_epochs": 8, "patience": 2,
+  "selection": "All historical jobs have the same budget; first minimum earlier validation daily MSE wins; stop after 2 consecutive non-improvements. No test metric selects a checkpoint.",
+  "splits": "Expand from 2018, fit to the last September session of the preceding year, validate on its Q4. Purge each target across each boundary; scaler only from the fit split.",
+  "no_market": "Replace the feature gate by unit multipliers (no market inputs).",
+  "no_peers": "Restrict spatial attention to self only; preserve value projection, attention dropout, layer normalizations, residual and feed-forward paths.",
+  "final": "Full architecture only. For each task and seed use the median best epoch across its three full historical fits. Reinitialize and train for exactly that many epochs on all eligible realized labels through 2025-10-10. No formal-period early stopping or tuning.",
+  "pooling": "For each day and seed percentile=(ascending average rank-0.5)/N; mean five percentiles for MASTER, mean five RMB prices separately. Fixed 50:50 with tree price and tree rank percentile, ties settled by ticker when assigning order.",
+  "training_pack_scope": "Only code and anonymous cutoff-bounded training arrays go to allocated GPUs. Test features, outcomes, raw quotes and account books stay local."
+}

@@ -1,0 +1,9 @@
+{
+  "years": [2022, 2023, 2024], "model": "lightgbm", "k": 10, "min_names_ic": 10,
+  "forecasts": "model-20261128-a", "signals": "signals-20261128-a", "data": "account-data-20261128-c",
+  "account": "account-20261128-c", "check": "account-check-20261128-a",
+  "fees_cent": ["commission_cent", "transfer_cent", "stamp_cent", "slippage_cent", "dividend_tax_cent"],
+  "rank": "Use the actual scheduled signals, the ETF basket known at the signal close and the original tie order. Select the top ten before looking up year-contained open-to-open price changes. Missing outcomes do not promote a replacement. Average the daily spreads equally; these are not account returns.",
+  "cash": "Keep the exact executed quantities and all corporate actions. Reimburse actual cash frictions on their deduction dates, with no reinvestment or interest. This is a fixed-trades attribution, not a rerun with zero rates.",
+  "scope": "Post-hoc descriptive diagnosis on the frozen development years. No refit, model selection, formal-period data or GPU."
+}

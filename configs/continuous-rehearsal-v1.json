@@ -1,0 +1,8 @@
+{
+  "start": "2023-10-13", "end": "2024-10-25", "calibration_year": 2023,
+  "model_name": "repaired_labels", "parent": "history-repair-20261129-c",
+  "parent_manifest_sha256": "04b0c9029e46c59c7ff22f67792b05ed2994c3cb06516f33115226f7d117b1df",
+  "panel_parent": "model-20261128-a", "panel_manifest_sha256": "093cf340afc3ce5d1d0054a0701c53df368dd91d45293e7cea837aa1bf4f8fa0",
+  "boundary_signal": "2023-12-29", "boundary_execution": "2024-01-02",
+  "initial_cash_cent": 10000000, "seed": 73, "rounds": 80, "turnover_limit": 2, "slippage_bp": 5
+}

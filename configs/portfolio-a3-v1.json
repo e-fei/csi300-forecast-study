@@ -1,0 +1,24 @@
+{
+  "scope": "Historical portfolio ablation only; no refits or formal-period data. Run the entire grid, including negative controls, before interpretation.",
+  "parent": "history-repair-20261129-c",
+  "parent_manifest": "04b0c9029e46c59c7ff22f67792b05ed2994c3cb06516f33115226f7d117b1df",
+  "years": [2022, 2023, 2024],
+  "rankers": ["repaired_labels", "momentum20"],
+  "budgets": ["dynamic", "full", "static"],
+  "exits": ["cap2", "uncapped"],
+  "static_start": "2018-01-01",
+  "decision_every_sessions": 5,
+  "slots": 10,
+  "buffer": 20,
+  "ranking_exit_cap": 2,
+  "execution": "prefunded",
+  "slippage_bp": 5,
+  "reference": {"budget": "dynamic", "exits": "cap2"},
+  "listing_event": {
+    "symbol": "sz002709", "announcement": "2022-05-07", "record": "2022-05-13", "ex": "2022-05-16", "listing": "2022-05-16",
+    "notice": "AN202205061563947097", "issuer_file": "AN202205061563947097.pdf", "issuer_sha256": "ee48f8f7615be35ee71d1b28e5049fa35d971f6adc39610dbf978a1a507ea8a1",
+    "issuer_url": "https://pdf.dfcfw.com/pdf/H2_AN202205061563947097_1.pdf", "event_file": "002709-202205-sohu.html",
+    "event_sha256": "95bb7e8709e53edd1aa5b97a066e4e375736ea92568340f76d058a7d77ad794c", "event_url": "https://q.stock.sohu.com/cn/002709/bw_26.shtml"
+  },
+  "command": ".venv/bin/python scripts/run_portfolio_ablation.py --run-id portfolio-a3-20261129-b"
+}

@@ -1,0 +1,11 @@
+{
+  "years": [2022, 2023, 2024], "model_parent": "model-20261128-a", "account_parent": "account-20261128-c",
+  "data_parent": "account-data-20261128-c", "notices_parent": "account-dates-20261128-a", "history_years": [2018, 2019, 2020, 2021],
+  "seed": 73, "turnover_limit": 2, "top": 10, "hold": 20,
+  "main": "relative_limited", "selection_heads": ["legacy", "gross", "relative"], "policies": ["original", "limited"],
+  "raw_matched_control": true,
+  "target": "Gross marked value of one share bought at t+1 open and marked at t+6 open: shares plus cash receivables and stock distributions for record closes in [entry,exit), ex by exit. Not a taxed executable trade. Unknown or ambiguous claims are excluded only from training/scoring, never from signal issuance. Price-head left untouched.",
+  "relative_target": "Same-date percentile midrank (rank-0.5)/n-0.5 on observable training targets, equal stock weights. Same 20 inputs, tree settings, training window and seed as V1.",
+  "limited": "Same 5-session schedule, aim for 10, original retain top 20. At most two discretionary exits of ranked names per rebalance (worst first); ineligible exits and risk/cash/lot resizing remain as before. Initial positions and empty slots may be filled under the original top-ten rules.",
+  "scope": "Development only. All variants and dates reported; no search over caps, no price estimator or benchmark change."
+}
