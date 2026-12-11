@@ -423,7 +423,8 @@ def build_editable_docx(assets, output, author, author_class, student_id, repo_u
          'the price forecast in yuan per share. The selection model instead estimates the centered midrank of the holding-period return from '
          'the t+1 open to the t+6 open, including cash and share entitlements.')
     para('Missing future prices and unresolved corporate actions mask the corresponding labels. Forecast eligibility is determined at the signal close. '
-         'Training uses only labels realized by each cutoff. Both models fit the price and ranking tasks independently.').add_run().add_break(WD_BREAK.COLUMN)
+         'Training uses only labels realized by each cutoff. Both models fit the price and ranking tasks independently.')
+    document.add_paragraph(style='Section Break').add_run().add_break(WD_BREAK.COLUMN)
     para('The formal cutoff is the close of 10 October 2025. The first orders can execute on 13 October 2025, and model parameters remain frozen throughout the simulation.')
     para('We compare price errors against an unchanged-price baseline and ridge regression. For selection, 20-day momentum is the rule-based benchmark. The CSI 300 Total Return Index supplies the benchmark for portfolio excess return.')
 
