@@ -7,3 +7,5 @@ __pycache__/
 .DS_Store
 *.docx
 *.pdf
+!docs/assets/csi300-study.pdf
+!third_party/figures/MASTER-framework.pdf

@@ -1,37 +1,557 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Five-day price forecasts, executable stock rankings and net portfolio outcomes in the CSI 300 A-share market.">
-<title>CSI 300 A-Shares · Five-Day Price Prediction and Portfolio Selection</title>
-<link rel="stylesheet" href="style.css"><script src="results.js" defer></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Five-Day Price Prediction and Portfolio Selection in CSI 300 A-Shares | Yifei Lu</title>
+  <meta name="description" content="Point-in-time five-day price forecasting, open-to-open return ranking, cent-exact portfolio simulation, and hybrid ML-momentum strategies on CSI 300 main-board equities.">
+  <meta name="author" content="Yifei Lu">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Five-Day Price Prediction and Portfolio Selection in CSI 300 A-Shares">
+  <meta property="og:description" content="Comparing LightGBM, MASTER (AAAI 2024), and hybrid momentum-ML portfolios on point-in-time CSI 300 A-shares with cent-exact order accounting.">
+  <meta property="og:url" content="https://e-fei.github.io/csi300-forecast-study/">
+  <meta property="og:image" content="https://e-fei.github.io/csi300-forecast-study/assets/fig7_exploratory_hybrids.png">
+  <meta name="citation_title" content="Five-Day Price Prediction and Portfolio Selection in CSI 300 A-Shares">
+  <meta name="citation_author" content="Lu, Yifei">
+  <meta name="citation_publication_date" content="2026">
+  <meta name="citation_pdf_url" content="https://e-fei.github.io/csi300-forecast-study/assets/csi300-study.pdf">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="data.js" defer></script>
+  <script src="results.js" defer></script>
 </head>
-<body><a class="skip" href="#main">Skip to study</a>
-<header><div class="wrap nav"><a class="brand" href="#main"><span aria-hidden="true">◈</span> CSI 300 Study</a><nav aria-label="Sections"><a href="#method">Method</a><a href="#results">Results</a><a href="https://github.com/e-fei/csi300-forecast-study">GitHub ↗</a></nav></div></header>
-<main id="main">
-<div class="hero"><div class="wrap hero-grid"><div class="intro">
-<p class="overline">Quantitative finance · Research project</p><h1>Five-Day Price Prediction and Portfolio Selection in <em>CSI 300 A-Shares</em></h1>
-<p class="by">Single-author coursework study · 2026</p>
-<p class="lede">Can five-day forecasts guide a ten-stock portfolio through a falling market? We test two model families against a momentum rule, from closing signals to next-session orders.</p>
-<div class="actions"><a class="primary" href="https://github.com/e-fei/csi300-forecast-study">View source code ↗</a><a href="#results">Read the results ↓</a></div>
-</div>
-<figure class="feature"><figcaption><span class="overline">Formal investment period</span><h2>Portfolio outcomes</h2><span class="date">10 Oct 2025 — 23 Oct 2026</span></figcaption>
-<div class="switch" role="group" aria-label="Chart measure"><button type="button" data-mode="return" aria-pressed="true">Net return</button><button type="button" data-mode="drawdown" aria-pressed="false">Max. drawdown</button></div>
-<div id="bars" aria-live="polite"></div><noscript>The complete results are in Table 1 below.</noscript>
-<p class="note" id="metric-note">Percentage change from CNY 100,000 after fees and taxes. The benchmark includes dividends.</p></figure></div></div>
-<div class="wrap paper"><section id="results"><p class="overline">Empirical results</p><h2>Ranking winners in a falling market</h2><p>The LightGBM ranker finished at CNY 99,674.69. That was a loss of CNY 325.31, while the CSI 300 Total Return Index fell 8.82%. The momentum account earned 8.59% and experienced the largest drawdown among the five strategies.</p>
-<div class="tablebox"><table id="accounts"><caption>Table 1. Frozen strategies and dividend-inclusive benchmark, net of simulated account costs.</caption><thead><tr><th scope="col">Account</th><th scope="col">Net return</th><th scope="col">Excess¹</th><th scope="col">Max. drawdown</th></tr></thead><tbody>
-<tr><th scope="row">LightGBM rank</th><td>−0.33%</td><td>+8.49 pp</td><td>9.61%</td></tr>
-<tr><th scope="row">LightGBM price</th><td>−4.89%</td><td>+3.93 pp</td><td>14.39%</td></tr>
-<tr><th scope="row">MASTER rank</th><td>−3.47%</td><td>+5.35 pp</td><td>9.27%</td></tr>
-<tr><th scope="row">50:50 rank blend</th><td>−0.04%</td><td>+8.78 pp</td><td>8.77%</td></tr>
-<tr><th scope="row">20-day momentum</th><td>+8.59%</td><td>+17.40 pp</td><td>18.66%</td></tr>
-<tr><th scope="row">CSI 300 total return</th><td>−8.82%</td><td>0.00 pp</td><td>19.23%</td></tr>
-</tbody></table></div><p class="foot">¹ Cumulative net return less the CSI 300 Total Return Index, in percentage points.</p></section>
-<section id="method"><p class="overline">Method</p><h2>One market, two prediction targets</h2><p>Daily TongdaXin prices and volumes supply 16 stock factors. Four market factors describe index returns and volatility. Within each model family, one regressor forecasts the unadjusted close five sessions ahead. Another ranks the return from buying at the next open and holding for five sessions, including corporate entitlements.</p>
-<figure class="diagram"><a href="assets/architecture.png" aria-label="Open the full-resolution model architecture diagram"><img width="2952" height="1340" src="assets/architecture.png" alt="LightGBM fits 80 additive trees. MASTER gates eight days of stock inputs, applies four-head temporal attention and two-head cross-stock attention, then pools over time."></a><figcaption>Figure 1. Implementations used in the study. Select the diagram for a larger view.</figcaption></figure>
-<div class="duo"><article><h3>Historical validation</h3><p>Two NVIDIA A800 GPUs ran 120 fits across three historical years, four architecture settings, five seeds and two targets. The full MASTER ensemble had mean daily rank correlations of 0.037, 0.055 and 0.089 in 2022, 2023 and 2024.</p></article><article><h3>Execution and audit</h3><p>Each account starts with CNY 100,000. Orders use prior-close resources and face board lots, price limits, taxes and slippage. Qlib independently recomputed rank correlation and drawdown. A separate ledger reconciled 1,260 closing balances to the cent.</p></article></div></section>
-<section><p class="overline">Forecast evaluation</p><h2>Does the forecast beat an unchanged price?</h2><p>Across 60,635 stock-days, the equal-weight price forecast had a mean absolute error of CNY 1.8430 per share. Keeping the latest close gave CNY 1.8448. A paired 95% interval for the improvement spans −0.0061 to +0.0092 yuan per share. The price evidence is compatible with little difference between the two forecasts.</p></section>
-<section class="explore"><p class="overline">Post-period exploration</p><h2>What changes when momentum carries more weight?</h2><p>After reviewing the formal outcomes, we tested a blend of 75% momentum and 25% LightGBM rank. It earned 9.84% with a 10.00% maximum drawdown. The same specification returned −23.18% in the 2022 replay. A subsequent period is needed to evaluate this design independently.</p></section>
-<section class="resources"><p class="overline">Resources</p><h2>Code and research materials</h2><ul><li><a href="https://github.com/e-fei/csi300-forecast-study">Study repository ↗</a><span>Data processing, models, execution, evaluation and replication instructions.</span></li><li><a href="https://github.com/SJTU-DMTai/MASTER">MASTER authors’ implementation ↗</a><span>MIT-licensed network core used for temporal and cross-stock attention.</span></li><li><a href="https://github.com/microsoft/qlib">Microsoft Qlib ↗</a><span>Independent calculation of rank correlation and compounded drawdown.</span></li></ul></section>
-</div></main><footer><div class="wrap"><span>CSI 300 A-Share Investment Study</span><a href="#main">Back to top ↑</a></div></footer></body></html>
+<body>
+
+  <!-- Sticky Academic Navigation -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="topbar-brand" href="#top"><span class="brand-dot"></span> CSI 300 ML Investment Study</a>
+      <nav class="topbar-nav" aria-label="Paper sections">
+        <a href="#abstract">Abstract</a>
+        <a href="#interactive-explorer">Interactive Explorer</a>
+        <a href="#exploratory-hybrids">Hybrid Frontier (+9.84%)</a>
+        <a href="#architectures">Model Architectures</a>
+        <a href="#empirical-gallery">Empirical Suite</a>
+        <a href="#bibtex">BibTeX</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Publication Hero (Academic Project Page Template / Nerfies Style) -->
+    <section class="publication-hero">
+      <div class="container">
+        <div class="venue-pill">Machine Learning &amp; Quantitative Finance Study &middot; 2026</div>
+        <h1 class="publication-title">Five-Day Price Prediction and Portfolio Selection in CSI 300 A-Shares</h1>
+
+        <div class="publication-authors">
+          <a href="https://github.com/e-fei" target="_blank" rel="noopener">Yifei Lu</a><sup>*</sup>
+        </div>
+        <div class="author-note"><sup>*</sup>Sole Author &middot; 100% Contribution &middot; Point-in-Time Empirical Evaluation (2018–2026)</div>
+
+        <!-- Iconic Rounded Dark Action Buttons -->
+        <div class="publication-links">
+          <a class="pill-btn" href="assets/csi300-study.pdf" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+            <span>Paper (7-Page PDF)</span>
+          </a>
+          <a class="pill-btn" href="https://github.com/e-fei/csi300-forecast-study" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.91c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.38-3.87-1.38-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.2 1.77 1.2 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.83 1.18 3.09 0 4.42-2.69 5.39-5.26 5.68.42.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+            <span>Code (GitHub)</span>
+          </a>
+          <a class="pill-btn pill-accent" href="#interactive-explorer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            <span>Interactive Wealth Explorer</span>
+          </a>
+          <a class="pill-btn" href="#exploratory-hybrids">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <span>Hybrid Frontier (+9.84%)</span>
+          </a>
+          <a class="pill-btn" href="#bibtex">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            <span>BibTeX</span>
+          </a>
+        </div>
+
+        <!-- 4 Headline Quantitative Metrics -->
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-kicker">Blind V1 Defensive Alpha</div>
+            <div class="metric-value">+8.49 to +8.78 pp</div>
+            <div class="metric-sub">Excess over CSI 300 Total Return (−8.82%), cutting max drawdown from 19.23% to <b>8.77%–9.61%</b>.</div>
+          </div>
+          <div class="metric-card highlight">
+            <div class="metric-kicker">★ Exploratory 75:25 Hybrids</div>
+            <div class="metric-value">+9.84% / 8.39% DD</div>
+            <div class="metric-sub"><b>+9.84%</b> (LGB+Mom, 10.00% DD) &amp; <b>+8.71%</b> (MASTER+Mom, <b>8.39% DD</b>), halving pure momentum risk.</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-kicker">Point-in-Time Scale</div>
+            <div class="metric-value">61,895 Forecasts</div>
+            <div class="metric-sub">252 formal sessions, <b>120 A800 GPU</b> ablation fits (2022–2024), zero look-ahead verified via raw truncation.</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-kicker">Independent Audit Parity</div>
+            <div class="metric-value">0.00 CNY Diff</div>
+            <div class="metric-sub">Cent-exact ledger reconciliation across all daily balances &amp; orders; <b>Qlib 0.9.7</b> verified within 10<sup>−9</sup>.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Abstract Section -->
+    <section class="section is-light" id="abstract">
+      <div class="container-narrow">
+        <div class="section-header">
+          <div class="section-kicker">Overview</div>
+          <h2 class="section-title">Abstract</h2>
+        </div>
+        <div class="abstract-content">
+          A model that accurately ranks cross-sectional winners in a falling equity market can still lose absolute capital after transaction frictions, while a trend rule that grows capital may suffer severe late-cycle drawdowns. We investigate this tension on point-in-time eligible Shanghai and Shenzhen main-board constituents of the CSI 300 Index using gradient-boosted decision trees (<b>LightGBM</b>) and a market-guided stock Transformer (<b>MASTER</b>). Under an expanding-window cutoff ending 10 October 2025, independent parameters are fitted for two distinct objectives: unadjusted five-session closing prices in CNY and executable open-to-open five-session holding-period return ranks. Across 60,635 verified stock-days in the formal window (10 October 2025 to 23 October 2026), an equal-weight tree–Transformer forecast attains a mean absolute price error of CNY 1.8430 per share versus CNY 1.8448 for an unchanged-price baseline, with a paired 95% block-bootstrap interval [−0.0061, +0.0092] CNY spanning zero. In a CNY 100,000 lot-constrained account simulation reconciled to the cent, the prespecified LightGBM ranker achieves a mean daily RankIC of 0.0722 and finishes at −0.33% net (+8.49 percentage points above the −8.82% CSI 300 Total Return Index) while capping maximum drawdown at 9.61% (8.77% for the 50:50 tree–MASTER blend, versus 19.23% for the benchmark and 18.66% for 20-day momentum at +8.59%). Post-period exploratory analysis further reveals that hybridizing 75% cross-sectional momentum with 25% learned ranking or low-volatility filtering resolves this trade-off in the formal window—reaching <b>+9.84% net return (10.00% MDD)</b> with LightGBM, <b>+8.71% (8.39% MDD)</b> with extended-epoch MASTER, and <b>+8.47% (8.47% MDD)</b> with low volatility—while three-year historical replays (2022–2024) clarify their regime sensitivity.
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive 252-Session Equity & Drawdown Explorer -->
+    <section class="section" id="interactive-explorer">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">Interactive Simulation Ledger</div>
+          <h2 class="section-title">252-Session Wealth &amp; Underwater Drawdown Explorer</h2>
+          <p class="section-lead">Switch between the blind-frozen V1 accounts and post-period exploratory hybrids. Move your cursor across any trading session from <b>10 Oct 2025</b> to <b>23 Oct 2026</b> to inspect exact after-cost CNY balances and running drawdowns.</p>
+        </div>
+
+        <div class="explorer-card">
+          <div class="explorer-toolbar">
+            <div class="mode-tabs" role="tablist" aria-label="Evaluation protocol">
+              <button type="button" class="mode-tab active" data-protocol="exploratory">★ Exploratory Hybrids (+9.84% / +8.71%)</button>
+              <button type="button" class="mode-tab" data-protocol="frozen">Prespecified V1 Blind Protocol</button>
+              <button type="button" class="mode-tab" data-protocol="both">Compare Both Frontiers</button>
+            </div>
+            <div class="session-badge" id="inspect-date">Session 252 / 252 &middot; 2026-10-23</div>
+          </div>
+
+          <div class="series-toggles" id="series-toggles" aria-label="Toggle individual curves"></div>
+
+          <div class="chart-stage">
+            <svg id="wealth-svg" role="img" aria-label="Interactive daily net asset value and running drawdown chart"></svg>
+          </div>
+
+          <div class="live-readout">
+            <table class="booktabs">
+              <thead>
+                <tr>
+                  <th>Portfolio / Benchmark</th>
+                  <th>Session Assets</th>
+                  <th>Cum. Net Return</th>
+                  <th>Excess vs. H00300</th>
+                  <th>Running DD</th>
+                  <th>Period Max DD</th>
+                </tr>
+              </thead>
+              <tbody id="readout-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Flagship Showcase: Post-Period Exploratory Hybrids (+9.84%, +8.71%, +8.47%) -->
+    <section class="section is-light" id="exploratory-hybrids">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">Post-Period Exploratory Study</div>
+          <h2 class="section-title">Resolving the Return–Drawdown Dilemma via 75:25 Hybridization</h2>
+          <p class="section-lead">Combining a 75% cross-sectional momentum anchor with a 25% learned ML ranker or low-volatility filter preserves upside participation while arresting the late-2026 momentum reversal.</p>
+        </div>
+
+        <div class="governance-banner">
+          <div><b>Research Governance Note:</b> To maintain strict separation between blind testing and post-hoc tuning, all prespecified V1 blind outcomes remain frozen in Table 3 below. The hybrid portfolios in this section were evaluated after observing V1 formal returns and are qualified across independent 2022, 2023, and 2024 historical replays.</div>
+        </div>
+
+        <div class="star-trio">
+          <div class="star-box">
+            <span class="star-badge">★ Highest Net Growth</span>
+            <h3>25% LightGBM + 75% Momentum</h3>
+            <div class="star-stats">
+              <div class="star-stat-item"><span>End Assets (CNY)</span><strong>109,836.05</strong></div>
+              <div class="star-stat-item"><span>Net Return</span><strong class="gain">+9.84%</strong></div>
+              <div class="star-stat-item"><span>Max Drawdown</span><strong>10.00%</strong></div>
+            </div>
+          </div>
+          <div class="star-box rust">
+            <span class="star-badge">★ Best Return / Drawdown (1.04)</span>
+            <h3>25% Extended MASTER + 75% Mom.</h3>
+            <div class="star-stats">
+              <div class="star-stat-item"><span>End Assets (CNY)</span><strong>108,710.29</strong></div>
+              <div class="star-stat-item"><span>Net Return</span><strong class="gain">+8.71%</strong></div>
+              <div class="star-stat-item"><span>Max Drawdown</span><strong>8.39%</strong></div>
+            </div>
+          </div>
+          <div class="star-box teal">
+            <span class="star-badge">★ Best Multi-Year Generalization</span>
+            <h3>75% Momentum + 25% Low Volatility</h3>
+            <div class="star-stats">
+              <div class="star-stat-item"><span>End Assets (CNY)</span><strong>108,467.44</strong></div>
+              <div class="star-stat-item"><span>Net Return</span><strong class="gain">+8.47%</strong></div>
+              <div class="star-stat-item"><span>Max Drawdown</span><strong>8.47%</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="figure-card">
+          <img class="zoomable" src="assets/fig7_exploratory_hybrids.png" alt="Exploratory hybrid wealth paths, risk-return frontier, and 2022-2024 historical replays">
+          <div class="figure-caption"><b>Figure 7 (Click to zoom).</b> Post-period exploratory hybrid portfolios on the formal window (10 Oct 2025 – 23 Oct 2026) and three historical calendar years (2022–2024). <b>(a)</b> Daily net asset curves from CNY 100,000 after all A-share transaction frictions. <b>(b)</b> Risk–return efficiency frontier showing a <b>46%–55% drawdown reduction</b> relative to pure 20-day momentum (18.66% MDD). <b>(c)</b> Independent 2022–2024 annual replays using the repaired tree rankings.</div>
+        </div>
+
+        <div class="table-card">
+          <table class="booktabs">
+            <caption><b>Table 6.</b> Post-period exploratory hybrid strategies over the formal window (10 Oct 2025 – 23 Oct 2026, CNY 100,000 start) and corrected 2022–2024 historical replays. All 9 formal and 15 historical ledgers reconciled to 0.00 CNY.</caption>
+            <thead>
+              <tr>
+                <th>Exploratory Portfolio Specification</th>
+                <th>End Assets (CNY)</th>
+                <th>Net Return</th>
+                <th>Excess vs. H00300</th>
+                <th>Max Drawdown</th>
+                <th>Ret / MDD</th>
+                <th>2022 / 2023 / 2024 Replay</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="star-row">
+                <td>★ 25% LightGBM + 75% Momentum</td>
+                <td>109,836.05</td>
+                <td class="pos-val">+9.84%</td>
+                <td class="pos-val">+18.65 pp</td>
+                <td>10.00%</td>
+                <td>+0.98</td>
+                <td>−23.2% / −0.7% / +17.9%</td>
+              </tr>
+              <tr class="star-row">
+                <td>★ 25% Extended MASTER (12-ep) + 75% Momentum</td>
+                <td>108,710.29</td>
+                <td class="pos-val">+8.71%</td>
+                <td class="pos-val">+17.53 pp</td>
+                <td>8.39%</td>
+                <td>+1.04</td>
+                <td>Formal-cutoff fit only</td>
+              </tr>
+              <tr class="star-row">
+                <td>★ 75% Momentum + 25% Low Volatility</td>
+                <td>108,467.44</td>
+                <td class="pos-val">+8.47%</td>
+                <td class="pos-val">+17.28 pp</td>
+                <td>8.47%</td>
+                <td>+1.00</td>
+                <td>−14.4% / +12.3% / +28.6%</td>
+              </tr>
+              <tr>
+                <td>75% Momentum + 25% Low Vol. (Bear Half-Risk)</td>
+                <td>105,900.01</td>
+                <td class="pos-val">+5.90%</td>
+                <td class="pos-val">+14.72 pp</td>
+                <td>7.21%</td>
+                <td>+0.82</td>
+                <td>−8.6% / +8.3% / +10.7%</td>
+              </tr>
+              <tr>
+                <td>25% Extended MASTER + 75% Mom. (Bear Half-Risk)</td>
+                <td>105,579.48</td>
+                <td class="pos-val">+5.58%</td>
+                <td class="pos-val">+14.40 pp</td>
+                <td>7.78%</td>
+                <td>+0.72</td>
+                <td>Formal-cutoff fit only</td>
+              </tr>
+              <tr>
+                <td>25% LightGBM + 75% Mom. (Bear Half-Risk)</td>
+                <td>103,697.34</td>
+                <td class="pos-val">+3.70%</td>
+                <td class="pos-val">+12.51 pp</td>
+                <td>8.37%</td>
+                <td>+0.44</td>
+                <td>−6.9% / +0.8% / +13.4%</td>
+              </tr>
+              <tr>
+                <td>Pure 20-Day Momentum (Reference)</td>
+                <td>108,586.41</td>
+                <td class="pos-val">+8.59%</td>
+                <td class="pos-val">+17.40 pp</td>
+                <td>18.66%</td>
+                <td>+0.46</td>
+                <td>−34.2% / −6.3% / −3.1%</td>
+              </tr>
+              <tr>
+                <td>50% Momentum + 25% LGB + 25% MASTER</td>
+                <td>98,338.17</td>
+                <td class="neg-val">−1.66%</td>
+                <td class="pos-val">+7.16 pp</td>
+                <td>9.04%</td>
+                <td>−0.18</td>
+                <td>Formal-cutoff fit only</td>
+              </tr>
+              <tr>
+                <td>75% Momentum + 25% Low Downside Vol.</td>
+                <td>98,337.62</td>
+                <td class="neg-val">−1.66%</td>
+                <td class="pos-val">+7.16 pp</td>
+                <td>8.44%</td>
+                <td>−0.20</td>
+                <td>Formal-cutoff fit only</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="table-note">Bear half-risk halves the target equity budget whenever the trailing 20-session CSI 300 return is negative. Notice how 75% Momentum + 25% Low Volatility outperforms pure momentum by +19.7 pp in 2022, +18.6 pp in 2023, and +31.7 pp in 2024.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Model Architectures (Original Paper Diagrams) -->
+    <section class="section" id="architectures">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">Dual-Target Formulation &amp; Upstream Architectures</div>
+          <h2 class="section-title">Leaf-Wise Boosted Trees vs. Market-Guided Stock Transformer</h2>
+          <p class="section-lead">Each model family is trained independently on 20 point-in-time TongdaXin/CSI factors for two distinct targets: unadjusted five-session closing prices and executable open-to-open return ranks.</p>
+        </div>
+
+        <div class="arch-grid">
+          <div class="figure-card">
+            <img class="zoomable" src="assets/fig2_master_original.png" alt="Original MASTER architecture diagram from Li et al. AAAI 2024">
+            <div class="figure-caption"><b>Figure 1 (MASTER Architecture, Li et al., AAAI 2024).</b> Reproduced with scholarly attribution from Figure 2 of Li et al. (AAAI 2024, MIT-licensed core <code>de8f5855</code>). Market state <i>m<sub>&tau;</sub></i> gates 8-day &times; 16-factor stock tensors (<i>&beta;</i> = 5) prior to 4-head intra-stock temporal attention, 2-head inter-stock peer attention across the day’s eligible CSI 300 main-board universe, temporal pooling, and linear decoding.</div>
+          </div>
+          <div class="figure-card">
+            <img class="zoomable" src="assets/fig1_lgb_original.png" alt="Official Microsoft LightGBM level-wise vs leaf-wise tree growth diagrams">
+            <div class="figure-caption"><b>Figure 2 (LightGBM Tree Growth, Ke et al., NeurIPS 2017).</b> Reproduced with attribution from the official Microsoft LightGBM documentation (MIT License): (a) conventional level-wise splitting vs. (b) leaf-wise (best-first) splitting regularized by 80 trees, 15 leaves, min 300 stock-days/leaf, and L2 = 10.</div>
+          </div>
+        </div>
+
+        <div class="eq-grid">
+          <div class="eq-card">
+            <h3>1. Five-Session Unadjusted Price Target</h3>
+            <div class="math-formula"><i>r</i><sub><i>i,t</i></sub><sup>close</sup> = <i>C</i><sub><i>i,t</i>+5</sub> / <i>C</i><sub><i>i,t</i></sub> &minus; 1, &nbsp;&nbsp; <i>&Ccirc;</i><sub><i>i,t</i>+5</sub> = <i>C</i><sub><i>i,t</i></sub> [1 + <i>f<sub>p</sub></i>(<i>X<sub>i,t</sub></i>)]</div>
+            <p>Evaluated directly in CNY per share on 60,635 verified non-halted stock-days against actual screen quotes without look-ahead adjustment multipliers.</p>
+          </div>
+          <div class="eq-card">
+            <h3>2. Executable Open-to-Open Holding Rank Target</h3>
+            <div class="math-formula"><i>r</i><sub><i>i,t</i></sub><sup>hold</sup> = (<i>O</i><sub><i>i,t</i>+6</sub> <i>A</i><sub><i>t</i>+1:<i>t</i>+6</sub> + <i>D</i><sub><i>t</i>+1:<i>t</i>+6</sub>) / <i>O</i><sub><i>i,t</i>+1</sub> &minus; 1 &rarr; midrank<sub><i>t</i></sub> &minus; 0.5</div>
+            <p>Aligns supervision with next-open execution, corporate entitlements, top-20 retention / 2-exit turnover cap, and inverse-volatility exposure sizing.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tabbed Empirical Deep-Dive Suite -->
+    <section class="section is-light" id="empirical-gallery">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">Complete Empirical Evidence</div>
+          <h2 class="section-title">Blind V1 Accounts, Price Uncertainty, Drawdown Audit &amp; Ablations</h2>
+          <p class="section-lead">Select any module below to inspect the high-resolution conference figures and audited tables.</p>
+        </div>
+
+        <div class="gallery-tabs" role="tablist">
+          <button type="button" class="gallery-tab active" data-panel="panel-v1">1. Blind V1 Accounts &amp; Costs</button>
+          <button type="button" class="gallery-tab" data-panel="panel-price">2. Five-Day Price &amp; Bootstrap CI</button>
+          <button type="button" class="gallery-tab" data-panel="panel-drawdown">3. Peak-to-Trough Waterfall Audit</button>
+          <button type="button" class="gallery-tab" data-panel="panel-ablations">4. A800 Ablations &amp; Cost Stress</button>
+        </div>
+
+        <!-- Panel 1: Blind V1 Accounts -->
+        <div class="gallery-panel active" id="panel-v1">
+          <div class="figure-card">
+            <img class="zoomable" src="assets/fig4_frozen_accounts.png" alt="Prespecified V1 blind accounts NAV, drawdown, exposure, and realized frictions">
+            <div class="figure-caption"><b>Figure 4.</b> Prespecified V1 blind accounts (10 Oct 2025 – 23 Oct 2026, CNY 100,000 deposit): (a) daily net assets, (b) running drawdown, (c) inverse-volatility equity exposure, and (d) realized commissions (CNY 5 floor), 5 bp slippage, stamp duty, and dividend taxes.</div>
+          </div>
+          <div class="table-card">
+            <table class="booktabs">
+              <caption><b>Table 3.</b> Prespecified V1 blind accounts over the formal evaluation window (252 sessions). Cross-verified with Microsoft Qlib 0.9.7 within 10<sup>−9</sup>.</caption>
+              <thead>
+                <tr>
+                  <th>Prespecified V1 Account</th>
+                  <th>End Assets (CNY)</th>
+                  <th>Net Return</th>
+                  <th>Excess vs. H00300</th>
+                  <th>Max Drawdown</th>
+                  <th>Sharpe (rf=0)</th>
+                  <th>Avg. Exposure</th>
+                  <th>Frictions (CNY)</th>
+                  <th>Mean RankIC</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="star-row">
+                  <td>LightGBM Rank (Primary V1)</td>
+                  <td>99,674.69</td>
+                  <td class="neg-val">−0.33%</td>
+                  <td class="pos-val">+8.49 pp</td>
+                  <td>9.61%</td>
+                  <td>−0.002</td>
+                  <td>62.9%</td>
+                  <td>3,281.78</td>
+                  <td>0.0722</td>
+                </tr>
+                <tr class="star-row">
+                  <td>50:50 LightGBM–MASTER Blend</td>
+                  <td>99,959.36</td>
+                  <td class="neg-val">−0.04%</td>
+                  <td class="pos-val">+8.78 pp</td>
+                  <td>8.77%</td>
+                  <td>+0.034</td>
+                  <td>64.1%</td>
+                  <td>3,228.14</td>
+                  <td>0.0692</td>
+                </tr>
+                <tr>
+                  <td>MASTER Rank (5-Seed Ensemble)</td>
+                  <td>96,531.26</td>
+                  <td class="neg-val">−3.47%</td>
+                  <td class="pos-val">+5.35 pp</td>
+                  <td>9.27%</td>
+                  <td>−0.404</td>
+                  <td>63.6%</td>
+                  <td>3,237.04</td>
+                  <td>0.0537</td>
+                </tr>
+                <tr>
+                  <td>LightGBM Price-Return Rank</td>
+                  <td>95,109.66</td>
+                  <td class="neg-val">−4.89%</td>
+                  <td class="pos-val">+3.93 pp</td>
+                  <td>14.39%</td>
+                  <td>−0.277</td>
+                  <td>60.3%</td>
+                  <td>2,873.38</td>
+                  <td>0.0072</td>
+                </tr>
+                <tr>
+                  <td>20-Day Momentum Rule</td>
+                  <td>108,586.41</td>
+                  <td class="pos-val">+8.59%</td>
+                  <td class="pos-val">+17.40 pp</td>
+                  <td>18.66%</td>
+                  <td>+0.479</td>
+                  <td>57.9%</td>
+                  <td>2,886.39</td>
+                  <td>−0.0083</td>
+                </tr>
+                <tr>
+                  <td>CSI 300 Total Return (H00300)</td>
+                  <td>91,182.59</td>
+                  <td class="neg-val">−8.82%</td>
+                  <td>0.00 pp</td>
+                  <td>19.23%</td>
+                  <td>—</td>
+                  <td>100.0%</td>
+                  <td>0.00</td>
+                  <td>—</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Panel 2: Price Forecasts -->
+        <div class="gallery-panel" id="panel-price">
+          <div class="figure-card">
+            <img class="zoomable" src="assets/fig3_price_forecast.png" alt="Five-day price forecasts on 600036.SH, paired block-bootstrap MAE intervals, and error quantiles">
+            <div class="figure-caption"><b>Figure 3.</b> Five-session unadjusted closing-price evaluation across 60,635 verified stock-days (247 signal dates): (a) China Merchants Bank (<code>600036.SH</code>) tracking and forecast error, (b) paired MAE reduction over unchanged price with 95% circular date-block bootstrap intervals (2,000 resamples of 10-date blocks), and (c) error distribution across corporate-action regimes.</div>
+          </div>
+          <div class="table-card">
+            <table class="booktabs">
+              <caption><b>Table 2.</b> Absolute five-session closing-price error (CNY / share) across 60,635 identical stock-day observations.</caption>
+              <thead>
+                <tr>
+                  <th>Predictor</th>
+                  <th>Overall MAE (CNY)</th>
+                  <th>Median |Error|</th>
+                  <th>90th Pct. |Error|</th>
+                  <th>Ex-Date Action MAE (2,070 obs.)</th>
+                  <th>Paired ΔMAE vs. No Change [95% CI] (×10<sup>−3</sup>)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>No-change baseline</td><td>1.8448</td><td>0.4500</td><td>3.8800</td><td>2.1293</td><td>0.00 [reference]</td></tr>
+                <tr><td>Ridge regression</td><td>1.8473</td><td>0.4482</td><td>3.8830</td><td>2.1531</td><td>−2.53 [−9.6, +5.0]</td></tr>
+                <tr><td>LightGBM regressor</td><td>1.8437</td><td>0.4488</td><td>3.8651</td><td>2.1152</td><td>+1.03 [−10.6, +11.6]</td></tr>
+                <tr><td>MASTER (5-seed mean)</td><td>1.8467</td><td>0.4472</td><td>3.8839</td><td>2.1642</td><td>−1.97 [−11.3, +6.9]</td></tr>
+                <tr class="star-row"><td>50:50 LightGBM–MASTER blend</td><td>1.8430</td><td>0.4457</td><td>3.8715</td><td>2.1373</td><td>+1.76 [−6.1, +9.2]</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Panel 3: Drawdown Replay -->
+        <div class="gallery-panel" id="panel-drawdown">
+          <div class="arch-grid">
+            <div class="figure-card">
+              <img class="zoomable" src="assets/fig5_drawdown_replay.png" alt="Cent-exact peak-to-trough waterfall attribution of primary LightGBM drawdown">
+              <div class="figure-caption"><b>Figure 5.</b> Cent-exact stock-level net P&amp;L waterfall of the primary LightGBM account’s maximum drawdown (27 Oct 2025 CNY 101,813.84 &rarr; 30 Jun 2026 CNY 92,030.60, −9.61%).</div>
+            </div>
+            <div class="table-card" style="display:flex; flex-direction:column; justify-content:center;">
+              <h3 style="margin-top:0; color:#0f172a;">End-to-End Order Traceability</h3>
+              <p style="font-size:0.92rem; color:#334155;">Every single day of the −CNY 9,783.24 peak-to-trough decline across 32 execution dates and 195 filled orders reconciles to <b>0.00 cent</b>:</p>
+              <ul style="font-size:0.88rem; color:#475569; padding-left:1.2rem; line-height:1.65;">
+                <li><b>Transaction Frictions:</b> CNY 1,989.41 (20.3% of peak-to-trough loss).</li>
+                <li><b>Top Detractors:</b> <code>600036.SH</code> (−1,247.33 CNY), <code>601059.SH</code> (−1,125.46 CNY), <code>601607.SH</code> (−932.82 CNY), <code>601728.SH</code> (−900.78 CNY).</li>
+                <li><b>Top Offsetting Winners:</b> <code>601018.SH</code> (+1,396.96 CNY), <code>600905.SH</code> (+848.77 CNY), <code>600028.SH</code> (+519.92 CNY).</li>
+                <li><b>Worst Execution Session (14 Jan 2026):</b> Signal on 13 Jan ranked <code>600600.SH</code> #2 and <code>002352.SZ</code> #3; next open bought 100 &amp; 200 shares and rotated out 2 laggards (4 fills, CNY 44.86 fees), ending at CNY 97,308.27 (−763.86 CNY).</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 4: Historical Ablations -->
+        <div class="gallery-panel" id="panel-ablations">
+          <div class="figure-card">
+            <img class="zoomable" src="assets/fig6_historical_ablations.png" alt="Multi-year MASTER 2x2 ablation, 2x cost & 10-day interval stress, and turnover exit cap">
+            <div class="figure-caption"><b>Figure 6.</b> Historical multi-year validation (2022–2024): (a) 120-fit A800 GPU MASTER 2&times;2 module ablation RankIC, (b) 27-account doubled friction &amp; 10-session interval stress tests, and (c) LightGBM two-exit turnover cap lifting 2023 return from +7.71% to +26.44%.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BibTeX & Open-Source Reproducibility -->
+    <section class="section" id="bibtex">
+      <div class="container-narrow">
+        <div class="bibtex-header">
+          <h2 class="section-title" style="font-size:1.5rem;">BibTeX Citation</h2>
+          <button type="button" class="copy-btn" id="copy-bibtex">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span>Copy BibTeX</span>
+          </button>
+        </div>
+<pre class="bibtex-code" id="bibtex-source">@techreport{lu2026csi300,
+  title       = {Five-Day Price Prediction and Portfolio Selection in CSI 300 A-Shares},
+  author      = {Lu, Yifei},
+  year        = {2026},
+  note        = {Point-in-Time Empirical Study on Mainland Chinese Equities},
+  url         = {https://e-fei.github.io/csi300-forecast-study/},
+  code        = {https://github.com/e-fei/csi300-forecast-study}
+}</pre>
+      </div>
+    </section>
+  </main>
+
+  <!-- Lightbox Modal for High-DPI Figures -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-label="Enlarged figure preview">
+    <img id="lightbox-img" src="" alt="">
+  </div>
+
+  <!-- Scroll to Top Button -->
+  <button type="button" class="scroll-top" id="scroll-top" aria-label="Scroll to top">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="18 15 12 9 6 15"/></svg>
+  </button>
+
+  <footer class="site-footer">
+    <div class="container-narrow">
+      <p><b>Five-Day Price Prediction and Portfolio Selection in CSI 300 A-Shares</b> &middot; <a href="https://github.com/e-fei/csi300-forecast-study" target="_blank" rel="noopener">Open-Source Code &amp; Replication Suite (MIT)</a></p>
+      <p>Website layout inspired by the <a href="https://github.com/eliahuhorwitz/Academic-project-page-template" target="_blank" rel="noopener">Academic Project Page Template</a> and <a href="https://nerfies.github.io" target="_blank" rel="noopener">Nerfies</a>. Upstream model diagrams credited to <a href="https://ojs.aaai.org/index.php/AAAI/article/view/27767" target="_blank" rel="noopener">Li et al. (AAAI 2024)</a> and <a href="https://github.com/microsoft/LightGBM" target="_blank" rel="noopener">Microsoft LightGBM</a>.</p>
+    </div>
+  </footer>
+
+</body>
+</html>

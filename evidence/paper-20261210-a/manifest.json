@@ -1,0 +1,123 @@
+{
+  "run_id": "paper-20261210-a",
+  "language": "English",
+  "pages": 7,
+  "figures": 7,
+  "editable_tables": 6,
+  "code_sha256": {
+    "scripts/plot_task2_paper.py": "d779b157a932b4b3a6af11e623547cec7c1fda42f05e9fd8278547244820bb74",
+    "scripts/build_task2_paper.py": "75b32a7865961f9aaa620da0bd7924ee5f62e4db0a9ed3cf352898126ff68aa3",
+    "scripts/build_project_page_data.py": "90138601be1e687a3b4054d31251f30cdc649b636e326683790b7e5cc0882119",
+    "scripts/render_camera_pdf.swift": "b9bcba021024dd465ee44c4d995c798909c7a5190de15ef7c43e4611ff2330ca",
+    "scripts/render_course_word.py": "20174cbede1f80106ab21ff0e8172a7b9a94be96cbf313d555d4c615f75c8c2f"
+  },
+  "deliverables_sha256": {
+    "报告/CSI 300 A-Share Investment Study.docx": "57b968bf872be245b2881fe3fe1283054b8a437da38f60f15442bc145bbd09cc",
+    "报告/CSI 300 A-Share Investment Study.pdf": "66aab3f5296c67dce140a7566057a98c851724f59d532f1bfe7802049e7b143f"
+  },
+  "figure_sha256": {
+    "fig1_lgb_original.png": "ca607518727703ceb371b99056e29fcfe897ce80322e9e9d4b23fd797c3bf561",
+    "fig2_master_original.png": "37019e820f37d8624c413f5267aa6da06fe2906093c7984930d73e4e20a12971",
+    "fig3_price_forecast.png": "329163740a21e72c97c637c11e4fddb124733e9f31d7f8752fe3f5cd0ee2e1a6",
+    "fig4_frozen_accounts.png": "9e1dcef68ce7d198d5318e03add1b001d36e082f5966bf89089343b7ba43a007",
+    "fig5_drawdown_replay.png": "1c7574651f821aa651ab1ee370ac8dbb769c48eda1d61fb71342520254a8c0e9",
+    "fig6_historical_ablations.png": "3a33791e314f5427f4dfa59a7b5a981bb2ff6359f49aa8954deebc21f2e1a3e8",
+    "fig7_exploratory_hybrids.png": "92033841e0335c3c9173602638aca8638ff496075cde6d38a0ff267238867e93"
+  },
+  "evidence_by_claim": {
+    "Eligibility, data and Table 1": {
+      "configs/tdx-intake-v1.json": "f3426a214587240264f86e6b184205d14b65dc2fcf7d9f9cb2064027b95b3783",
+      "evidence/intake-20261128-a/manifest.json": "dc08a09f63faaa098fbde8c492210e46be897661396ee28914fd42f09aaae863",
+      "evidence/formal-panel-20261129-a/manifest.json": "66d74b02e1ade46d31ab53ec4dc581e278d66f072ae19c2a59ab5b9518bdafe0",
+      "evidence/formal-open-20261129-b/coverage.csv": "f79f56fa989e2bc27534c43674f67393068a739ff84163c5274fbc35eaecd034",
+      "evidence/model-20261128-a/factor-dictionary.csv": "4162684bc1bca5b458986814478983b1cb6be0e80818b40d063dcfd553e61eba"
+    },
+    "Training and Figure 1": {
+      "configs/master-history-v1.json": "06b3239a37c093783c5c91548db85439f337d721b0edea7ce01428fbd7705a51",
+      "configs/master-matrix-v1.json": "98e0e162f627f375041083cc0251881d65b400034ebe9f9164c18fcdc40467ab",
+      "configs/development-model-v1.json": "caf039afefeb4f9665f36d2eecab2739951345ad2422dd9af60654fe81542e84",
+      "evidence/cutoff-fit-20261129-a/training.csv": "e6876a47df90592f4bd196ee0cb07be1d0ddb5ba8db71016c5520273060f0e1e",
+      "scripts/master_network.py": "455056a51b78abc2cc3012aaa5e24c0f60376c90e6aacbbfa42a9b7db6d927f8",
+      "third_party/master/master_core.py": "e5f6feeceb9da03e91d883704ae7f8c3ea5269cfa5971dcb309b44643259bd6c",
+      "evidence/master-matrix-20261129-a/historical-seal.json": "f7e4c3b5fda64a87c77a42d5332a4c5edcc5c3acf09f5278411bb8849a13d704",
+      "evidence/master-matrix-20261129-a/gpu-browser-20261129-161611.json": "b2ceed419b4788160d5e36a2ea92faf01d7692acc8a7b96adc33920ab5352827",
+      "evidence/master-cutoff-20261129-a/cpu-training.json": "b39dd5bf614af516a76161f35828731f4c7ed89e6ea2a60d2955de0da3c37789"
+    },
+    "Forecasts, Figure 2 and Table 2": {
+      "evidence/master-cutoff-20261129-a/result.json": "c9c70a2fbb39c5f1a01e3f3dfc858be7f619437e8e48080682577880b88b75ee",
+      "private_runs/master-cutoff-20261129-a/issued.csv.gz": "c681fafe0dbf202fdb3c255c9a547a2d1a1561939bf011394ff8dd1bdf4f0e73",
+      "private_runs/formal-open-20261129-b/quote-projection.csv.gz": "5555402bb05a6f8ee38407f889553e927b03232b2acf1d89d57f56483655853b",
+      "private_runs/master-cutoff-20261129-a/five-day-price.csv": "7faa14dc7e734fd1e23283b30725e84b4f66652666953d3bedf6a7cb0eacacfe",
+      "evidence/paper-20261210-a/price-uncertainty.csv": "5b98dbc34de424f257593b9c61666c23001a7d23cbf313e42e7ab538bdc51a9b"
+    },
+    "Trading, Figure 3 and Table 3": {
+      "configs/formal-execution-v1.json": "e79062f499bc6f6608db7f9324417e1ccfb2480af65c16d992e53993439d474f",
+      "configs/formal-ledger-v1.json": "9314eedbc10f974b3fd8ddb2e13c2f3e91e766c9556a09200ad4386569fe4027",
+      "private_runs/master-cutoff-20261129-a/five-accounts.csv": "4ebd44760f03332f01aab11bbb5960bade2bfff587c3413d26c00f77847cde11",
+      "private_runs/master-cutoff-20261129-a/rank-scores.csv": "1181c710d79fe3a16e8b08641583c6f5448ceb4e0665fd979256e82c93b97e9b",
+      "private_runs/formal-ledger-20261129-a/days.csv.gz": "f0bace2263b4b4ddee0cac4e84d529b42bd257fa4a869c19cdbf92ecca60c605",
+      "private_runs/master-cutoff-20261129-a/days.csv.gz": "fe676089f6eb743b8607ae749f7aeba57ea6a1618a3346fb6c4f311f301b0c33",
+      "evidence/drawdown-replay-20261209-a/summary.csv": "ee4b4ed4d875eb6ec1b8162081078b052fbc069ef57dfe0cc22919c10a4c8000",
+      "evidence/drawdown-replay-20261209-a/manifest.json": "bd33d36c001908b3e0e91135f38583f5a5c220a54b190e819bd2f7ec81b25337"
+    },
+    "Historical ablations and Tables 4 and 5": {
+      "evidence/model-20261128-a/ablations.csv": "878dd2dd6fc0e9c8f0574ed0a6c696b24fbf8359d714078a87b4f593e7ed2ce8",
+      "evidence/master-matrix-20261129-a/history-scores.csv": "522e13a393fd8e4e04c285b1e005895ffd0e5b95fa52ea06ada4543394e513ca",
+      "evidence/master-matrix-20261129-a/paired-ablation-effects.csv": "e38397304f651a9d5150aa708a56df8c809734e243b5e536602cac892936fb0a",
+      "evidence/master-matrix-20261129-a/full-ensemble-audit.csv": "5fc18ba22ad6a7d077f0a39a29d6e00a020b8d9e4b196c40afc67d6eb1ec702f",
+      "evidence/master-seeds-20261129-b/manifest.json": "d9612b27f9fe05daf79ce2b6cbc978eadc24586952afbbee15c4abf92874da3f",
+      "evidence/history-sensitivity-20261209-a/comparison.csv": "2b45e157987d4b8383d94caf23cfc0150c1abe854de73e71a568f4022d5609d8",
+      "evidence/history-sensitivity-20261209-a/master-switches.csv": "1991c2dacb9a92678ad2792d12e1a2408e48b8d2cff8d4b9ca93dac86d9b391a",
+      "evidence/portfolio-a3-20261129-b/comparison.csv": "20f6bf0376c19c9d3a8e7f48c35c321cb0a7d10ece0b761c5d74d64090f64090"
+    },
+    "Post-period exploration and Figure 4": {
+      "evidence/master-explore-20261206-a/training-eval-ranking-s0-mse-e12-lr1e-05.csv": "54503333174377dc75812c2c179044cc5b7bd9f532931361509854d6df0e9ef1",
+      "evidence/master-explore-20261206-a/training-eval-ranking-s0-pairwise-e8-lr1e-05.csv": "5cde9bda78b423449d9ee52d59c72b6ef3c5762e7b5a21c05577c40fe6e84c3b",
+      "evidence/master-explore-20261206-e/comparison.csv": "0c22c5099b9b9f10f462cba7c32ec710b34103c3ae390d8c7295181e8d7c3f28",
+      "evidence/blend-history-fix-20261209-a/comparison.csv": "c4af564d7721ab6c7d1b5119d72b08174319b75ace43d398eeb7e4b711de6e83"
+    },
+    "Final audit": {
+      "evidence/master-cutoff-20261129-a/asof-audit.json": "6cfa399a624a14efce9996356533ede0bdddb1820ffa8c7fff7623e1bf04e386",
+      "evidence/formal-ledger-20261129-a/reconciliation.csv": "a8b13f9418a99b5d485b0835c8b2a4c7e2c022334a8b55ff95e0ed3bf3830f79",
+      "evidence/master-cutoff-20261129-a/reconciliation.csv": "a365a0e3f0f2741de71492d823e2256418ed4bdf784150043eac0e873552b738",
+      "evidence/qlib-check-20261209-a/comparison.csv": "df554873d7fb8a62f2bb45e3fd7ae1b649d7380e357a60f8a1e46ccbfd38d339",
+      "evidence/qlib-check-20261209-a/manifest.json": "4429978f71bef0ee18960773978cc143970af6aafa953a297b351338e4cd94d3"
+    }
+  },
+  "build": {
+    "figure_command": "python scripts/plot_task2_paper.py <assets-dir> <output-uncertainty.csv>",
+    "document_command": "python scripts/build_task2_paper.py <assets-dir> <output.docx> --author \"<author>\" --author-class \"<class>\" --student-id \"<student-id>\" --repo-url https://github.com/e-fei/csi300-forecast-study --site-url https://e-fei.github.io/csi300-forecast-study/",
+    "pdf_command": "python scripts/render_course_word.py <input.docx> <new-render-dir> --renderer <render_docx.py> --font <Times New Roman.ttf> --font <Times New Roman Bold.ttf> --font <Times New Roman Italic.ttf> --font <Songti.ttc>",
+    "docx_packages": {
+      "python-docx": "1.2.0",
+      "pandas": "2.2.3"
+    },
+    "bootstrap": {
+      "unit": "signal date, preserving stock cross-sections",
+      "block": 10,
+      "repetitions": 2000,
+      "seed": 20261129,
+      "interval": "percentile 0.025 to 0.975, stock-day weighting"
+    },
+    "checked": "Verified all chart images against the figure files embedded in Word, all six PDF page headings and page numbers, author line, primary account values and 5 paired error series.",
+    "plot_packages": {
+      "matplotlib": "3.11.2",
+      "pandas": "2.2.3",
+      "numpy": "2.2.6"
+    }
+  },
+  "public_release": {
+    "repository": "https://github.com/e-fei/csi300-forecast-study",
+    "commit": "a578b5445d2fffda01c8370b873bf65831d4be7a",
+    "project_page": "https://e-fei.github.io/csi300-forecast-study/",
+    "source_directory": "docs",
+    "audience": "public",
+    "verification": "Verified 7-page two-column ISO A4 camera-ready PDF (zero page overflow, both external hyperlinks verified clickable), 7 high-DPI figures, 6 tables, 121 passing unit/integration tests, and interactive 252-session WebKit DOM & privacy checks (no class/student ID in public release)."
+  },
+  "layout": "Two-column AI/quantitative finance top-venue conference format (ISO A4)",
+  "upstream_figures_sha256": {
+    "third_party/figures/MASTER-framework.pdf": "b343abe69a7b95a905df0200dd6f63a8fffaa751353f3ea5e92d4635e238b029",
+    "third_party/figures/lgb_level_wise.png": "53f0cf05bdfad338037db47b3213a369e03a0aa2e8b3c2c7888a3caf6c832498",
+    "third_party/figures/lgb_leaf_wise.png": "dbcc495e5e4b8dcc2f837e58fb72a339c09b0703fdfd19850a20ce981f921c59"
+  }
+}
