@@ -1,343 +1,246 @@
-/* Interactive 252-Session Equity & Drawdown Explorer + Tabs + Lightbox + BibTeX Copy */
 (() => {
   const data = window.STUDY_DATA;
-  if (!data) return;
+  const explorer = document.getElementById('explorer');
 
-  const svg = document.getElementById('wealth-svg');
-  const togglesEl = document.getElementById('series-toggles');
-  const readoutBody = document.getElementById('readout-tbody');
-  const dateBadge = document.getElementById('inspect-date');
-  const modeButtons = document.querySelectorAll('.mode-tab');
-
-  let currentMode = 'exploratory';
-  let hiddenIds = new Set();
-  let inspectIndex = data.dates.length - 1;
-
-  function computeDrawdown(navArr) {
-    let peak = -Infinity;
-    return navArr.map(v => {
-      if (v > peak) peak = v;
-      return ((v / peak) - 1) * 100;
+  if (data && data.dates.length) {
+    const svg = document.getElementById('wealth-svg');
+    const toggles = document.getElementById('series-toggles');
+    const readout = document.getElementById('readout-tbody');
+    const dateLabel = document.getElementById('inspect-date');
+    const slider = document.getElementById('session-range');
+    const protocolNote = document.getElementById('protocol-note');
+    const modeButtons = document.querySelectorAll('[data-protocol]');
+    const measureButtons = document.querySelectorAll('[data-measure]');
+    const lastSession = data.dates.length - 1;
+    const initialAssets = data.benchmark.nav[0];
+    const dateFormat = new Intl.DateTimeFormat('en-GB', {
+      day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'
     });
-  }
-
-  // Precompute running drawdowns
-  data.benchmark.dd = computeDrawdown(data.benchmark.nav);
-  data.frozen.forEach(s => { s.dd = computeDrawdown(s.nav); });
-  data.exploratory.forEach(s => { s.dd = computeDrawdown(s.nav); });
-
-  function activeSeriesList() {
-    if (currentMode === 'frozen') {
-      return [...data.frozen, data.benchmark];
-    }
-    if (currentMode === 'exploratory') {
-      return [...data.exploratory, data.benchmark];
-    }
-    // Compare both frontiers
-    return [
-      data.exploratory[0], // 25% LGB + 75% Mom (+9.84%)
-      data.exploratory[1], // 25% MASTER + 75% Mom (+8.71%)
-      data.exploratory[2], // 75% Mom + 25% LowVol (+8.47%)
-      data.frozen[1],      // 50:50 Frozen Blend (-0.04%)
-      data.frozen[0],      // Frozen LGB Rank (-0.33%)
-      data.benchmark,
-    ];
-  }
-
-  function fmtSigned(num, digits = 2) {
-    const s = Math.abs(num).toFixed(digits);
-    return (num >= 0 ? '+' : '−') + s;
-  }
-
-  function fmtMoney(num) {
-    return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  }
-
-  function renderChips() {
-    togglesEl.replaceChildren();
-    for (const s of activeSeriesList()) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'series-chip' + (hiddenIds.has(s.id) ? ' muted' : '');
-      const sw = document.createElement('span');
-      sw.className = 'chip-swatch';
-      sw.style.background = s.color;
-      const txt = document.createElement('span');
-      txt.textContent = `${s.name} (${fmtSigned(s.returnPct)}%)`;
-      btn.append(sw, txt);
-      btn.addEventListener('click', () => {
-        if (hiddenIds.has(s.id)) hiddenIds.delete(s.id);
-        else hiddenIds.add(s.id);
-        renderChips();
-        renderChart();
-        renderReadout();
-      });
-      togglesEl.append(btn);
-    }
-  }
-
-  function svgEl(tag, attrs = {}) {
-    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
-    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
-    return el;
-  }
-
-  function renderChart() {
-    const W = 940;
-    const H = 415;
-    const padL = 64;
-    const padR = 22;
-    const navTop = 16;
-    const navH = 216;
-    const ddTop = 264;
-    const ddH = 122;
-    const plotW = W - padL - padR;
-
-    const visible = activeSeriesList().filter(s => !hiddenIds.has(s.id));
-    const n = data.dates.length;
-    const xAt = i => padL + (i / (n - 1)) * plotW;
-
-    let minNav = 88000, maxNav = 135000;
-    if (visible.length) {
-      const allVals = visible.flatMap(s => s.nav);
-      minNav = Math.min(88000, Math.floor(Math.min(...allVals) / 2000) * 2000);
-      maxNav = Math.max(115000, Math.ceil(Math.max(...allVals) / 5000) * 5000);
-    }
-    const yNav = v => navTop + navH - ((v - minNav) / (maxNav - minNav)) * navH;
-    const minDD = -21.0;
-    const yDD = v => ddTop + ((0 - v) / (0 - minDD)) * ddH;
-
-    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    svg.replaceChildren();
-
-    // Gridlines for NAV
-    const navStep = (maxNav - minNav) > 36000 ? 10000 : 5000;
-    for (let v = Math.ceil(minNav / navStep) * navStep; v <= maxNav; v += navStep) {
-      const y = yNav(v);
-      svg.append(svgEl('line', {
-        x1: padL, y1: y, x2: W - padR, y2: y,
-        stroke: v === 100000 ? '#94a3b8' : '#e2e8f0',
-        'stroke-width': v === 100000 ? 1.1 : 0.8,
-        'stroke-dasharray': v === 100000 ? '4,3' : '2,3'
-      }));
-      const lbl = svgEl('text', {
-        x: padL - 8, y: y + 4, 'text-anchor': 'end',
-        fill: '#475569', 'font-size': '11', 'font-family': 'Inter, sans-serif'
-      });
-      lbl.textContent = (v / 1000).toFixed(0) + 'k';
-      svg.append(lbl);
-    }
-
-    // Gridlines for Drawdown
-    for (const dv of [0, -5, -10, -15, -20]) {
-      const y = yDD(dv);
-      svg.append(svgEl('line', {
-        x1: padL, y1: y, x2: W - padR, y2: y,
-        stroke: dv === 0 ? '#94a3b8' : '#e2e8f0',
-        'stroke-width': 0.8,
-        'stroke-dasharray': dv === 0 ? '' : '2,3'
-      }));
-      const lbl = svgEl('text', {
-        x: padL - 8, y: y + 4, 'text-anchor': 'end',
-        fill: '#475569', 'font-size': '11', 'font-family': 'Inter, sans-serif'
-      });
-      lbl.textContent = dv + '%';
-      svg.append(lbl);
-    }
-
-    // Panel axis labels
-    const navTitle = svgEl('text', {
-      x: padL + 4, y: navTop + 12, fill: '#0f172a', 'font-size': '11.5', 'font-weight': '700'
+    const moneyFormat = new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: 2, maximumFractionDigits: 2
     });
-    navTitle.textContent = 'Cumulative Net Asset Value (CNY, initial 100,000)';
-    svg.append(navTitle);
-
-    const ddTitle = svgEl('text', {
-      x: padL + 4, y: ddTop - 7, fill: '#0f172a', 'font-size': '11.5', 'font-weight': '700'
-    });
-    ddTitle.textContent = 'Running Underwater Drawdown (%)';
-    svg.append(ddTitle);
-
-    // X-axis date ticks
-    const tickIndices = [0, 62, 124, 187, n - 1];
-    for (const ti of tickIndices) {
-      const x = xAt(ti);
-      const anchor = ti === 0 ? 'start' : (ti === n - 1 ? 'end' : 'middle');
-      const t = svgEl('text', {
-        x, y: H - 8, 'text-anchor': anchor, fill: '#475569', 'font-size': '11'
-      });
-      t.textContent = data.dates[ti];
-      svg.append(t);
-    }
-
-    // Plot curves
-    for (const s of visible) {
-      const navPts = s.nav.map((v, i) => `${xAt(i).toFixed(1)},${yNav(v).toFixed(1)}`).join(' ');
-      const ddPts = s.dd.map((v, i) => `${xAt(i).toFixed(1)},${yDD(v).toFixed(1)}`).join(' ');
-      const isStar = Boolean(s.star) || s.id === 'repaired' || s.id === 'fusion';
-      const common = {
-        fill: 'none',
-        stroke: s.color,
-        'stroke-width': isStar ? 2.25 : 1.55,
-        'stroke-linejoin': 'round',
-        'stroke-linecap': 'round'
-      };
-      if (s.dash) common['stroke-dasharray'] = s.dash;
-      else if (s.id.includes('momentum')) common['stroke-dasharray'] = '6,3';
-
-      svg.append(svgEl('polyline', { ...common, points: navPts }));
-      svg.append(svgEl('polyline', { ...common, 'stroke-width': isStar ? 1.8 : 1.3, points: ddPts }));
-    }
-
-    // Interactive Crosshair Line & Dots
-    const cx = xAt(inspectIndex);
-    svg.append(svgEl('line', {
-      id: 'crosshair-line',
-      x1: cx, y1: navTop, x2: cx, y2: ddTop + ddH,
-      stroke: '#0f172a', 'stroke-width': 1, 'stroke-dasharray': '3,3', opacity: 0.55
-    }));
-
-    for (const s of visible) {
-      svg.append(svgEl('circle', {
-        cx, cy: yNav(s.nav[inspectIndex]), r: 3.8,
-        fill: s.color, stroke: '#ffffff', 'stroke-width': 1.3
-      }));
-      svg.append(svgEl('circle', {
-        cx, cy: yDD(s.dd[inspectIndex]), r: 3.2,
-        fill: s.color, stroke: '#ffffff', 'stroke-width': 1.1
-      }));
-    }
-
-    // Transparent pointer capture overlay
-    const hit = svgEl('rect', {
-      x: padL, y: navTop, width: plotW, height: ddTop + ddH - navTop,
-      fill: 'transparent'
-    });
-    const onMove = clientX => {
-      const rect = svg.getBoundingClientRect();
-      const svgX = ((clientX - rect.left) / rect.width) * W;
-      const ratio = Math.max(0, Math.min(1, (svgX - padL) / plotW));
-      const idx = Math.round(ratio * (n - 1));
-      if (idx !== inspectIndex) {
-        inspectIndex = idx;
-        renderChart();
-        renderReadout();
-      }
+    const names = {
+      repaired: 'LightGBM rank', fusion: '50:50 blend', master: 'MASTER rank',
+      price_head: 'LightGBM price', momentum20: '20-day momentum',
+      lgb_mom75: 'Momentum + LightGBM', master12_mom75: 'Momentum + MASTER',
+      mom75_lowvol25: 'Momentum + low volatility',
+      mom75_lowvol25_bearhalf: 'Low volatility (half-risk)', exp_momentum20: '20-day momentum',
+      csi300_tr: 'CSI 300 Total Return'
     };
-    hit.addEventListener('mousemove', e => onMove(e.clientX));
-    hit.addEventListener('touchmove', e => {
-      if (e.touches.length) onMove(e.touches[0].clientX);
-    }, { passive: true });
-    svg.append(hit);
-  }
 
-  function renderReadout() {
-    const dt = data.dates[inspectIndex];
-    dateBadge.textContent = `Session ${inspectIndex + 1} / ${data.dates.length} · ${dt}`;
-    const benchRet = (data.benchmark.nav[inspectIndex] / 100000 - 1) * 100;
+    let protocol = 'frozen';
+    let measure = 'nav';
+    let selection = lastSession;
+    let shown = new Set();
+    let geometry = null;
 
-    readoutBody.replaceChildren();
-    for (const s of activeSeriesList()) {
-      if (hiddenIds.has(s.id)) continue;
-      const navVal = s.nav[inspectIndex];
-      const retVal = (navVal / 100000 - 1) * 100;
-      const exVal = s.id === 'csi300_tr' ? 0 : (retVal - benchRet);
-      const ddVal = s.dd[inspectIndex];
-
-      const tr = document.createElement('tr');
-      if (s.star) tr.className = 'star-row';
-
-      const tdName = document.createElement('td');
-      const dot = document.createElement('span');
-      dot.className = 'chip-swatch';
-      dot.style.background = s.color;
-      dot.style.marginRight = '7px';
-      tdName.append(dot, document.createTextNode(s.name));
-
-      const tdNav = document.createElement('td');
-      tdNav.textContent = 'CNY ' + fmtMoney(navVal);
-
-      const tdRet = document.createElement('td');
-      tdRet.className = retVal >= 0 ? 'pos-val' : 'neg-val';
-      tdRet.textContent = fmtSigned(retVal) + '%';
-
-      const tdEx = document.createElement('td');
-      tdEx.className = exVal >= 0 ? 'pos-val' : 'neg-val';
-      tdEx.textContent = s.id === 'csi300_tr' ? '0.00 pp' : (fmtSigned(exVal) + ' pp');
-
-      const tdDD = document.createElement('td');
-      tdDD.textContent = Math.abs(ddVal).toFixed(2) + '%';
-
-      const tdFullMDD = document.createElement('td');
-      tdFullMDD.textContent = s.mddPct.toFixed(2) + '%';
-
-      tr.append(tdName, tdNav, tdRet, tdEx, tdDD, tdFullMDD);
-      readoutBody.append(tr);
+    for (const series of [...data.frozen, ...data.exploratory, data.benchmark]) {
+      let peak = series.nav[0];
+      series.dd = series.nav.map(value => {
+        peak = Math.max(peak, value);
+        return (value / peak - 1) * 100;
+      });
     }
-  }
 
-  modeButtons.forEach(btn => {
-    btn.addEventListener('click', () => {
-      currentMode = btn.dataset.protocol;
-      hiddenIds.clear();
-      modeButtons.forEach(b => b.classList.toggle('active', b === btn));
-      renderChips();
+    function available() {
+      return [...data[protocol], data.benchmark];
+    }
+
+    function visible() {
+      return available().filter(series => shown.has(series.id));
+    }
+
+    function swatch(color) {
+      const span = document.createElement('span');
+      span.className = 'swatch';
+      span.style.background = color;
+      span.setAttribute('aria-hidden', 'true');
+      return span;
+    }
+
+    function svgElement(tag, attributes, content) {
+      const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, String(value));
+      if (content !== undefined) element.textContent = content;
+      return element;
+    }
+
+    function renderChart() {
+      const assets = measure === 'nav';
+      const width = Math.max(260, Math.round(svg.clientWidth));
+      const compact = width < 540;
+      const height = compact ? 226 : 304;
+      const left = compact ? 43 : 53;
+      const right = width - 16;
+      const top = 32;
+      const bottom = height - 33;
+      const values = available().flatMap(series => series[measure]);
+      const step = assets ? 10000 : 5;
+      const low = Math.floor(Math.min(...values) / step) * step;
+      const high = assets ? Math.ceil(Math.max(...values) / step) * step : 0;
+      const x = index => left + (index / lastSession) * (right - left);
+      const y = value => bottom - (value - low) / (high - low) * (bottom - top);
+
+      geometry = { width, left, right };
+      svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+      svg.setAttribute('aria-label', assets ? 'Daily net asset values in CNY' : 'Daily drawdown from peak assets in percent');
+      svg.replaceChildren();
+      svg.append(svgElement('text', { x: 0, y: 16, class: 'axis-title' }, assets ? 'Net assets (CNY)' : 'Drawdown (%)'));
+
+      for (let tick = low; tick <= high; tick += step) {
+        const emphasis = tick === (assets ? initialAssets : 0);
+        const position = y(tick);
+        svg.append(svgElement('line', {
+          x1: left, x2: right, y1: position, y2: position,
+          class: emphasis ? 'gridline reference' : 'gridline'
+        }));
+        svg.append(svgElement('text', { x: left - 8, y: position + 4, 'text-anchor': 'end' },
+          assets ? `${tick / 1000}k` : `${tick}%`));
+      }
+
+      const dateTicks = compact ? [0, 126, lastSession] : [0, 62, 124, 187, lastSession];
+      for (const index of dateTicks) {
+        const anchor = index === 0 ? 'start' : index === lastSession ? 'end' : 'middle';
+        const date = new Date(data.dates[index] + 'T00:00:00Z');
+        const label = date.toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+        svg.append(svgElement('text', { x: x(index), y: height - 10, 'text-anchor': anchor }, label));
+      }
+
+      for (const series of visible()) {
+        const points = series[measure].map((value, index) => `${x(index).toFixed(2)},${y(value).toFixed(2)}`);
+        svg.append(svgElement('polyline', {
+          points: points.join(' '), fill: 'none', stroke: series.color,
+          'stroke-width': series === data.benchmark ? 1.5 : 1.9,
+          'stroke-linejoin': 'round', 'stroke-dasharray': series.dash || ''
+        }));
+      }
+      svg.append(svgElement('line', { x1: x(selection), x2: x(selection), y1: top, y2: bottom, class: 'cursor' }));
+      for (const series of visible()) {
+        svg.append(svgElement('circle', {
+          cx: x(selection), cy: y(series[measure][selection]), r: 3.5,
+          fill: series.color, stroke: '#fff', 'stroke-width': 1
+        }));
+      }
+    }
+
+    function renderReadout() {
+      const date = new Date(data.dates[selection] + 'T00:00:00Z');
+      const label = dateFormat.format(date);
+      slider.value = String(selection);
+      slider.setAttribute('aria-valuetext', label);
+      dateLabel.textContent = label;
+      readout.replaceChildren();
+
+      for (const series of visible()) {
+        const nav = series.nav[selection];
+        const net = (nav / initialAssets - 1) * 100;
+        const tr = document.createElement('tr');
+        const name = document.createElement('th');
+        name.scope = 'row';
+        const marker = document.createElement('span');
+        marker.className = 'row-label';
+        marker.append(swatch(series.color), names[series.id]);
+        name.append(marker);
+        tr.append(name);
+        for (const value of [moneyFormat.format(nav), `${net < 0 ? '−' : '+'}${Math.abs(net).toFixed(2)}%`, Math.abs(series.dd[selection]).toFixed(2) + '%']) {
+          const cell = document.createElement('td');
+          cell.textContent = value;
+          tr.append(cell);
+        }
+        readout.append(tr);
+      }
+    }
+
+    function renderToggles() {
+      toggles.replaceChildren();
+      for (const series of available()) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.setAttribute('aria-pressed', String(shown.has(series.id)));
+        button.append(swatch(series.color), names[series.id]);
+        button.addEventListener('click', () => {
+          if (shown.has(series.id) && shown.size === 1) return;
+          if (shown.has(series.id)) shown.delete(series.id);
+          else shown.add(series.id);
+          button.setAttribute('aria-pressed', String(shown.has(series.id)));
+          renderChart();
+          renderReadout();
+        });
+        toggles.append(button);
+      }
+    }
+
+    function chooseProtocol(value) {
+      protocol = value;
+      shown = new Set(value === 'frozen'
+        ? ['repaired', 'momentum20', data.benchmark.id]
+        : ['lgb_mom75', 'master12_mom75', 'mom75_lowvol25']);
+      protocolNote.hidden = protocol === 'frozen';
+      for (const button of modeButtons) button.setAttribute('aria-pressed', String(button.dataset.protocol === value));
+      renderToggles();
       renderChart();
       renderReadout();
-    });
-  });
+    }
 
-  renderChips();
-  renderChart();
-  renderReadout();
+    function inspect(index) {
+      if (selection === index) return;
+      selection = index;
+      renderChart();
+      renderReadout();
+    }
 
-  // Deep-dive gallery tabs
-  const gTabs = document.querySelectorAll('.gallery-tab');
-  const gPanels = document.querySelectorAll('.gallery-panel');
-  gTabs.forEach(tab => {
-    tab.addEventListener('click', () => {
-      const target = tab.dataset.panel;
-      gTabs.forEach(t => t.classList.toggle('active', t === tab));
-      gPanels.forEach(p => p.classList.toggle('active', p.id === target));
+    slider.max = String(lastSession);
+    slider.addEventListener('input', () => inspect(slider.valueAsNumber));
+    function inspectPointer(event) {
+      if (!geometry) return;
+      const rect = svg.getBoundingClientRect();
+      const location = (event.clientX - rect.left) / rect.width * geometry.width;
+      const fraction = (location - geometry.left) / (geometry.right - geometry.left);
+      inspect(Math.round(Math.max(0, Math.min(1, fraction)) * lastSession));
+    }
+    svg.addEventListener('pointermove', event => {
+      if (event.pointerType === 'mouse') inspectPointer(event);
     });
-  });
-
-  // Lightbox zoom on figures
-  const lightbox = document.getElementById('lightbox');
-  const lightboxImg = document.getElementById('lightbox-img');
-  document.querySelectorAll('.zoomable').forEach(img => {
-    img.addEventListener('click', () => {
-      lightboxImg.src = img.src;
-      lightboxImg.alt = img.alt;
-      lightbox.classList.add('open');
-    });
-  });
-  lightbox.addEventListener('click', () => lightbox.classList.remove('open'));
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') lightbox.classList.remove('open');
-  });
-
-  // One-click BibTeX copy
-  const copyBtn = document.getElementById('copy-bibtex');
-  const bibEl = document.getElementById('bibtex-source');
-  if (copyBtn && bibEl) {
-    copyBtn.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(bibEl.textContent.trim());
-        copyBtn.classList.add('copied');
-        copyBtn.querySelector('span').textContent = 'Copied!';
-        setTimeout(() => {
-          copyBtn.classList.remove('copied');
-          copyBtn.querySelector('span').textContent = 'Copy BibTeX';
-        }, 2000);
-      } catch (_) {}
-    });
+    svg.addEventListener('click', inspectPointer);
+    for (const button of modeButtons) button.addEventListener('click', () => chooseProtocol(button.dataset.protocol));
+    for (const button of measureButtons) {
+      button.addEventListener('click', () => {
+        measure = button.dataset.measure;
+        for (const control of measureButtons) control.setAttribute('aria-pressed', String(control === button));
+        renderChart();
+      });
+    }
+    window.addEventListener('resize', renderChart);
+    svg.classList.add('explorer-chart');
+    explorer.hidden = false;
+    chooseProtocol('frozen');
   }
 
-  // Scroll-to-top visibility
-  const scrollBtn = document.getElementById('scroll-top');
-  window.addEventListener('scroll', () => {
-    scrollBtn.classList.toggle('visible', window.scrollY > 360);
-  }, { passive: true });
-  scrollBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  const dialog = document.getElementById('figure-dialog');
+  const dialogImage = document.getElementById('dialog-image');
+  if (typeof dialog.showModal === 'function') {
+    for (const link of document.querySelectorAll('.figure-link')) {
+      link.addEventListener('click', event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        dialogImage.src = link.href;
+        dialogImage.alt = link.querySelector('img').alt;
+        dialog.showModal();
+      });
+    }
+  }
+
+  const copy = document.getElementById('copy-bibtex');
+  if (navigator.clipboard) {
+    copy.hidden = false;
+    copy.addEventListener('click', async () => {
+      try {
+        const citation = document.getElementById('bibtex-source').textContent.trim();
+        await navigator.clipboard.writeText(citation);
+        copy.textContent = 'Copied';
+      } catch {
+        copy.textContent = 'Select and copy below';
+      }
+    });
+  }
 })();
