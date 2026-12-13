@@ -248,7 +248,7 @@ def add_hyperlink_run(paragraph, label: str, url: str):
 
 
 def title_mark(paragraph, key, width):
-    """Decorative artwork stays in the text flow and out of figure numbering."""
+    """Exclude decorative images from the numbered research figures."""
     art = Path(__file__).with_name('paper_art') / (key + '.png')
     run = paragraph.add_run()
     mark = run.add_picture(str(art), width=Pt(width))
@@ -265,6 +265,45 @@ def title_mark(paragraph, key, width):
     ext.append(item)
     props.append(ext)
     return run
+
+
+def side_ornament(paragraph, right=False):
+    """Place one half of the matched watercolor pair behind the first-page title."""
+    # The bear faces slightly further into its own half than the bull.
+    height, inset, top = 212, (26 if right else 21), 25
+    width = height / 2
+    x = Cm(21).pt - inset - width if right else inset
+    run = title_mark(paragraph, 'bull-bear', width)
+    inline = run._r.xpath('./w:drawing/wp:inline')[0]
+    # Both shapes reference the same unmodified image. Word crops it at the center.
+    anchor = OxmlElement('wp:anchor')
+    for k, v in dict(distT=0, distB=0, distL=0, distR=0, simplePos=0,
+                     relativeHeight=2 if right else 1, behindDoc=1, locked=0,
+                     layoutInCell=1, allowOverlap=1).items():
+        anchor.set(k, str(v))
+    etree.SubElement(anchor, qn('wp:simplePos'), x='0', y='0')
+    for axis, pt in [('H', x), ('V', top)]:
+        pos = etree.SubElement(anchor, qn('wp:position'+axis), relativeFrom='page')
+        etree.SubElement(pos, qn('wp:posOffset')).text = str(int(Pt(pt)))
+    extent = inline.find(qn('wp:extent'))
+    extent.set('cy', str(int(Pt(height))))
+    anchor.append(extent)
+    etree.SubElement(anchor, qn('wp:effectExtent'), l='0', t='0', r='0', b='0')
+    etree.SubElement(anchor, qn('wp:wrapNone'))
+    props = inline.find(qn('wp:docPr'))
+    props.set('name', 'Watercolor bear' if right else 'Watercolor bull')
+    anchor.append(props)
+    anchor.append(inline.find(qn('wp:cNvGraphicFramePr')))
+    graphic = inline.find(qn('a:graphic'))
+    graphic.find('.//' + qn('a:xfrm') + '/' + qn('a:ext')).set('cy', str(int(Pt(height))))
+    fill = graphic.find('.//' + qn('pic:blipFill'))
+    # Match the paper white in Word without changing the original watercolor.
+    etree.SubElement(fill.find(qn('a:blip')), qn('a:lum'), bright='1500', contrast='1000')
+    clip = OxmlElement('a:srcRect')
+    clip.set('l' if right else 'r', '50000')
+    fill.insert(1, clip)
+    anchor.append(graphic)
+    inline.getparent().replace(inline, anchor)
 
 
 def add_docx_table(d, headers, rows, width_cm: float, weights: list, left=(0,), highlight_rows=()):
@@ -429,19 +468,24 @@ def build_editable_docx(assets, output, author, author_class, student_id, repo_u
 
     def title_block(title):
         document.core_properties.title = title.replace('\n',' ')
-        strip = document.add_paragraph(style='Paper Author')
-        strip.paragraph_format.keep_with_next = True
-        strip.paragraph_format.line_spacing = Pt(32)
-        strip.paragraph_format.space_after = Pt(3)
-        title_mark(strip, 'market', 480)
-        document.add_paragraph(title, style='Title')
+        header = document.add_paragraph(style='Title')
+        side_ornament(header)
+        side_ornament(header, right=True)
+        heading = (title.replace('的五日','的\n五日') if zh else
+                   title.replace('\n',' ').replace('and Portfolio','and\nPortfolio'))
+        heading_run = header.add_run(heading)
+        heading_run.font.size = Pt(20 if zh else 19.5)
+        heading_run.font.color.rgb = RGBColor.from_string('112B4F')
+        header.paragraph_format.line_spacing = Pt(26)
+        header.paragraph_format.space_after = Pt(13)
         name = document.add_paragraph(style='Paper Author')
         name.paragraph_format.line_spacing = Pt(18)
+        name.paragraph_format.space_after = Pt(5)
         name.add_run(author).bold = True
         name.runs[0].font.size = Pt(14)
         affiliation = document.add_paragraph(style='Paper Author')
         affiliation.paragraph_format.line_spacing = Pt(17)
-        affiliation.paragraph_format.space_after = Pt(6)
+        affiliation.paragraph_format.space_after = Pt(9)
         if student_id:
             student_label = '学号' if zh else 'Student ID'
             identity = affiliation.add_run(f'{author_class}      {student_label} {student_id}      ')
@@ -457,7 +501,7 @@ def build_editable_docx(assets, output, author, author_class, student_id, repo_u
             link = document.add_paragraph(style='Paper Author')
             link.alignment = WD_ALIGN_PARAGRAPH.LEFT
             link.paragraph_format.line_spacing = Pt(17.5)
-            link.paragraph_format.space_after = Pt(1)
+            link.paragraph_format.space_after = Pt(3 if icon=='github' else 1)
             link.paragraph_format.left_indent = Pt(77)
             link.paragraph_format.tab_stops.add_tab_stop(Pt(177))
             glyph = title_mark(link, icon, 11.75)
@@ -477,9 +521,13 @@ def build_editable_docx(assets, output, author, author_class, student_id, repo_u
         if op == 'title':
             title_block(text.replace('\\n','\n'))
         elif op == 'abstract':
-            p = document.add_paragraph(text, style='Heading 1')
+            p = document.add_paragraph(style='Heading 1')
+            title_mark(p, 'rule-left', 94)
+            p.add_run(text).font.color.rgb = RGBColor.from_string('112B4F')
+            title_mark(p, 'rule-right', 94)
             p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            p.paragraph_format.space_before = Pt(10)
+            p.paragraph_format.space_before = Pt(15)
+            p.paragraph_format.space_after = Pt(11)
         elif op == 'summary':
             p = document.add_paragraph(text)
             p.paragraph_format.left_indent = p.paragraph_format.right_indent = Cm(0.65)
