@@ -40,6 +40,8 @@
     "scripts/paper_selection_checks.py": "5b238d565682769290f3b9b5a70183c1cb54fd2c4baf89311894c1bcae0f2dfd",
     "evidence/paper-20261210-a/selection-diagnostics.csv": "1b4037f1324587661fb3777cb3f2395ab44e670259a546063a54901556208331",
     "examples/paper-tables.json": "af86a71e6a33f40eaa524d1d1706d4ba8dc936b224b5f030c7509f9263f80730",
+    "docs/assets/Inter-OFL.txt": "5dd548d31a85f756e01d63e00d7faf1e324103ed3e9102fcbbabf2cc2db6dd39",
+    "docs/assets/cover.png": "b60be59b5d6bf48477740d3c89c1e1ea16abac21688f4420a3857df811a0608c",
     "docs/assets/csi300-study.pdf": "f4186b98970b8b8557ba4d36742e924d576226b4aef47f8feee244928c43ce9c",
     "docs/assets/fig1_lgb_original.png": "ca607518727703ceb371b99056e29fcfe897ce80322e9e9d4b23fd797c3bf561",
     "docs/assets/fig2_master_original.png": "37019e820f37d8624c413f5267aa6da06fe2906093c7984930d73e4e20a12971",
@@ -48,9 +50,12 @@
     "docs/assets/fig5_drawdown_replay.png": "1c7574651f821aa651ab1ee370ac8dbb769c48eda1d61fb71342520254a8c0e9",
     "docs/assets/fig6_historical_ablations.png": "3a33791e314f5427f4dfa59a7b5a981bb2ff6359f49aa8954deebc21f2e1a3e8",
     "docs/assets/fig7_exploratory_hybrids.png": "ad6cbe9bdea8bb2f4d678ab4dcd7c3c43d3223975615077a21433e74e99f0409",
+    "docs/assets/inter-latin.woff2": "3100e775e8616cd2611beecfa23a4263d7037586789b43f035236a2e6fbd4c62",
+    "docs/assets/mark.svg": "ee6803efdfb3b90119be5d4ee2700afb218e0e47378bf864626416221d897dfe",
+    "docs/cover.js": "39a8102ca659bdc053a5abe0924d3ae5b5f61415d8ac3b19e362877f0d484fee",
     "docs/data.js": "d991f043954c3d656e021a2618502dd959c9b3848b71c76e2d986b624c0dc6d0",
-    "docs/index.html": "617629a7e2fa6ed2751c3ed25c56ee444acf2e0c6ecca0784178c6ace12a4d96",
-    "docs/results.js": "6257784527fb3d32b1583ab1916ede03c3b00aca9c7bbaf6ac9de3359920fc85",
-    "docs/style.css": "73f62875b5b7402df0f62d6f97891b3670f1e156930ebd064191a19ed9451edf"
+    "docs/index.html": "7d11547bf03b7b4060121fcb29f570c735a2879c3c216205d5d6ca946301b37b",
+    "docs/results.js": "f14b12fa5ed0f7fe14dba1e44472053d057c927f6b8c9a96113d3be2c1f8745d",
+    "docs/style.css": "3158982ba898a4fdc41e7e693067ddb342b330e30e5a4ad2ec6efc42e73f64b0"
   }
 }

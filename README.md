@@ -6,7 +6,8 @@ This coursework study compares five-day stock price forecasts and executable por
 
 ## Explore the release
 
-- Open [docs/index.html](docs/index.html) in a browser after cloning, or visit the hosted page. Use Replay to follow all 252 trading sessions, or drag to one date. The chart switches between net assets and current drawdown. The summary tables report the largest drawdown over the full period.
+- Open [docs/index.html](docs/index.html) in a browser after cloning, or visit the hosted page. Use **Compare** to overlay strategies and **Replay** to follow all 252 sessions. Switch between cumulative return, net assets and drawdown. The summary table reports the maximum drawdown over the full period.
+- In **What changed the outcome?**, jump to the 30 June 2026 low or switch to exploratory momentum blends. The exploratory view shows five accounts including the momentum control. Its CSV includes all nine accounts.
 - [The factor dictionary](evidence/model-20261128-a/factor-dictionary.csv) gives the formulas for all 20 inputs. [The training configuration](configs/master-matrix-v1.json) defines the historical splits, ablations, seeds and ensemble.
 - [Original five-day errors](examples/five-day-price.csv) are in CNY per share. The [rank diagnostics](examples/rank-scores.csv) correlate predictions with subsequent open-to-open returns. [Nine exploratory accounts](evidence/master-explore-20261206-e/comparison.csv) use design choices made after observing the formal window.
 - [Historical cost and rebalancing tests](evidence/history-sensitivity-20261209-a/comparison.csv) use three separate years. [Corrected blend histories](evidence/blend-history-fix-20261209-a/comparison.csv) document results with the final ranking tree.
@@ -52,6 +53,8 @@ Environment pins for the tree, market-data and CPU deep-learning stages are in c
 ## Sources and licenses
 
 Original research code is under the [MIT License](LICENSE). The adapted [MASTER network](third_party/master/README.md) retains the authors’ MIT notice and pinned revision. LightGBM, PyTorch and Microsoft Qlib are runtime dependencies distributed under their own licenses. Market-data usage and redistribution rights are governed by the original providers.
+
+The project page draws on [Roman Hauksson’s Academic Project Page Template](https://github.com/RomanHauksson/academic-project-astro-template/tree/0e90d4f36bad6ee0af330964bdf0002fe451283d) and [Nerfies](https://nerfies.github.io/). The adapted layout is available under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The page runs as static HTML, CSS and JavaScript. The animated cover stylizes excerpts from the LightGBM and benchmark series. Use the interactive chart for measured values. The local [Inter](https://github.com/rsms/inter) variable font ships under the [SIL Open Font License](docs/assets/Inter-OFL.txt).
 
 - [LightGBM, Ke et al., NeurIPS 2017](https://proceedings.neurips.cc/paper/2017/hash/6449f44a102fde848669bdd9eb6b76fa-Abstract.html)
 - [MASTER, Li et al., AAAI 2024](https://ojs.aaai.org/index.php/AAAI/article/view/27767)
