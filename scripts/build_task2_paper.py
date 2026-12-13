@@ -267,43 +267,68 @@ def title_mark(paragraph, key, width):
     return run
 
 
-def side_ornament(paragraph, right=False):
-    """Place one half of the matched watercolor pair behind the first-page title."""
-    # The bear faces slightly further into its own half than the bull.
-    height, inset, top = 212, (26 if right else 21), 25
-    width = height / 2
-    x = Cm(21).pt - inset - width if right else inset
-    run = title_mark(paragraph, 'bull-bear', width)
+def page_art(paragraph, key, label, width, height, top, layer, x=None):
+    """Pin a decoration to the page, behind the editable type, without reflow."""
+    run = title_mark(paragraph, key, width)
     inline = run._r.xpath('./w:drawing/wp:inline')[0]
-    # Both shapes reference the same unmodified image. Word crops it at the center.
     anchor = OxmlElement('wp:anchor')
     for k, v in dict(distT=0, distB=0, distL=0, distR=0, simplePos=0,
-                     relativeHeight=2 if right else 1, behindDoc=1, locked=0,
+                     relativeHeight=251650000 + layer, behindDoc=1, locked=1,
                      layoutInCell=1, allowOverlap=1).items():
         anchor.set(k, str(v))
     etree.SubElement(anchor, qn('wp:simplePos'), x='0', y='0')
     for axis, pt in [('H', x), ('V', top)]:
         pos = etree.SubElement(anchor, qn('wp:position'+axis), relativeFrom='page')
-        etree.SubElement(pos, qn('wp:posOffset')).text = str(int(Pt(pt)))
+        if pt is None:
+            etree.SubElement(pos, qn('wp:align')).text = 'center'
+        else:
+            etree.SubElement(pos, qn('wp:posOffset')).text = str(int(Pt(pt)))
     extent = inline.find(qn('wp:extent'))
     extent.set('cy', str(int(Pt(height))))
     anchor.append(extent)
     etree.SubElement(anchor, qn('wp:effectExtent'), l='0', t='0', r='0', b='0')
     etree.SubElement(anchor, qn('wp:wrapNone'))
     props = inline.find(qn('wp:docPr'))
-    props.set('name', 'Watercolor bear' if right else 'Watercolor bull')
+    props.set('name', label)
+    if key == 'folio-note':
+        props.set('id', '1001')
     anchor.append(props)
     anchor.append(inline.find(qn('wp:cNvGraphicFramePr')))
     graphic = inline.find(qn('a:graphic'))
     graphic.find('.//' + qn('a:xfrm') + '/' + qn('a:ext')).set('cy', str(int(Pt(height))))
+    anchor.append(graphic)
+    inline.getparent().replace(inline, anchor)
+    return graphic
+
+
+def side_ornament(paragraph, right=False):
+    """Place one half of the matched watercolor pair behind the first-page title."""
+    height, inset, top = 212, (26 if right else 21), 21
+    width = height / 2
+    x = Cm(21).pt - inset - width if right else inset
+    graphic = page_art(paragraph, 'bull-bear', 'Watercolor bear' if right else 'Watercolor bull',
+                       width, height, top, 2 if right else 1, x)
     fill = graphic.find('.//' + qn('pic:blipFill'))
     # Match the paper white in Word without changing the original watercolor.
     etree.SubElement(fill.find(qn('a:blip')), qn('a:lum'), bright='1500', contrast='1000')
     clip = OxmlElement('a:srcRect')
     clip.set('l' if right else 'r', '50000')
     fill.insert(1, clip)
-    anchor.append(graphic)
-    inline.getparent().replace(inline, anchor)
+
+
+def page_number(footer):
+    """One shared live PAGE field sits over the blank medallion in every section."""
+    footer.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    set_typeface(footer.style, 12, True)
+    footer.style.font.color.rgb = RGBColor.from_string('102E59')
+    page_art(footer, 'folio-note', 'Banknote ornament', 64, 26, 799.1, 4)
+    footer.add_run()._r.append(xml_el('w:fldChar', **{'w:fldCharType':'begin'}))
+    instruction = OxmlElement('w:instrText')
+    instruction.text = 'PAGE'
+    footer.add_run()._r.append(instruction)
+    footer.add_run()._r.append(xml_el('w:fldChar', **{'w:fldCharType':'separate'}))
+    footer.add_run('1')
+    footer.add_run()._r.append(xml_el('w:fldChar', **{'w:fldCharType':'end'}))
 
 
 def add_docx_table(d, headers, rows, width_cm: float, weights: list, left=(0,), highlight_rows=()):
@@ -411,9 +436,7 @@ def configure_document(document):
         if name == 'Reference':
             paragraph.left_indent, paragraph.first_line_indent = Cm(0.43), Cm(-0.43)
 
-    footer = section.footer.paragraphs[0]
-    footer.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    footer._p.append(xml_el('w:fldSimple', **{'w:instr': 'PAGE'}))
+    page_number(section.footer.paragraphs[0])
 
 
 FIGURES = {
@@ -522,17 +545,20 @@ def build_editable_docx(assets, output, author, author_class, student_id, repo_u
             title_block(text.replace('\\n','\n'))
         elif op == 'abstract':
             p = document.add_paragraph(style='Heading 1')
+            # The two translations occupy nine and seven lines respectively.
+            page_art(p, 'abstract-' + language, 'Abstract border', 506,
+                     154 if zh else 172, 216.9 if zh else 213.3, 3)
             title_mark(p, 'rule-left', 94)
             p.add_run(text).font.color.rgb = RGBColor.from_string('112B4F')
             title_mark(p, 'rule-right', 94)
             p.alignment = WD_ALIGN_PARAGRAPH.CENTER
             p.paragraph_format.space_before = Pt(15)
-            p.paragraph_format.space_after = Pt(11)
+            p.paragraph_format.space_after = Pt(15)
         elif op == 'summary':
             p = document.add_paragraph(text)
             p.paragraph_format.left_indent = p.paragraph_format.right_indent = Cm(0.65)
             p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-            p.paragraph_format.space_after = Pt(10)
+            p.paragraph_format.space_after = Pt(20)
         elif op in ('one','two','page'):
             columns(2 if op == 'two' else 1, new_page=op=='page')
         elif op == 'break':

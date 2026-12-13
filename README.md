@@ -35,7 +35,7 @@ The following command recreates the editable English manuscript from the display
 python3 scripts/build_task2_paper.py docs/assets study.docx --display-tables examples/paper-tables.json --author "Yifei Lu" --repo-url https://github.com/e-fei/csi300-forecast-study --site-url https://e-fei.github.io/csi300-forecast-study/
 ```
 
-The [watercolor bull and bear](scripts/paper_art/bull-bear.png) were generated with OpenAI ImageGen for the title page. The coins, notes and candlesticks are decorative. Figure 4 shows the measured portfolios. The Word builder places each half of the illustration alongside the editable title. All [page ornaments](scripts/paper_art) are included. To regenerate just the link icons and gold rules, run `node scripts/build_paper_art.cjs docs` with sharp 0.35.5 installed.
+The [watercolor bull and bear](scripts/paper_art/bull-bear.png) were generated with OpenAI ImageGen for the title page. Figure 4 shows the measured portfolios. The abstract has an engraved border, and each footer places a live Word page number in a fictional banknote. All [page ornaments](scripts/paper_art) are included. Run `node scripts/build_paper_art.cjs docs` with sharp 0.35.5 to regenerate the link icons, rules, abstract frames and banknote design. The watercolor is supplied separately. If the abstract changes length, adjust the frame height and recheck the first page after export.
 
 ## Full study pipeline
 

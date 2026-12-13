@@ -5,7 +5,7 @@
   "pages": 7,
   "figures": 7,
   "editable_tables": 9,
-  "layout": "A4, two text columns with spanning exhibits, centered abstract heading and two visible links. The first page places an illustrated bull and bear on either side of the editable title block, with two gold rules flanking the abstract heading. The contribution is 13 pt bold and the active, aligned URLs are 12.5 pt.",
+  "layout": "A4, two text columns with spanning exhibits, centered abstract heading and two visible links. The first page places an illustrated bull and bear on either side of the editable title block, with a blue and gold engraved frame surrounding the abstract. The contribution is 13 pt bold and the active, aligned URLs are 12.5 pt. All seven footers share a live Word PAGE field in 12 pt bold inside a 64 by 26 pt banknote ornament.",
   "build": {
     "figure_command": "python scripts/plot_task2_paper.py <assets-dir> <output-uncertainty.csv>",
     "document_command": "python3 scripts/build_task2_paper.py docs/assets study.docx --display-tables examples/paper-tables.json --author \"Yifei Lu\" --repo-url https://github.com/e-fei/csi300-forecast-study --site-url https://e-fei.github.io/csi300-forecast-study/",
@@ -28,7 +28,7 @@
       "numpy": "2.2.6"
     },
     "title_art_command": "node scripts/build_paper_art.cjs docs",
-    "title_artwork": "OpenAI ImageGen watercolor pair at scripts/paper_art/bull-bear.png. The Word builder crops each side non-destructively. The Node command rebuilds only the icons and ornamental rules."
+    "title_artwork": "OpenAI ImageGen watercolor pair at scripts/paper_art/bull-bear.png. The Word builder crops each side non-destructively. The Node command generates the abstract frames, banknote ornament, icons and typographic rules."
   },
   "upstream_figures_sha256": {
     "third_party/figures/MASTER-framework.pdf": "b343abe69a7b95a905df0200dd6f63a8fffaa751353f3ea5e92d4635e238b029",
@@ -36,7 +36,7 @@
     "third_party/figures/lgb_leaf_wise.png": "dbcc495e5e4b8dcc2f837e58fb72a339c09b0703fdfd19850a20ce981f921c59"
   },
   "release_sha256": {
-    "scripts/build_task2_paper.py": "1b8d35e4b09aa9992d827c140b73ff7ce85c80d5214a433b5c9c0a87221abee7",
+    "scripts/build_task2_paper.py": "79a88ab246e829f4d9daf699f868407f95bb04043481fcd254c3892c5ec8a5bb",
     "scripts/plot_task2_paper.py": "2b8014e1ea57c474c810078fbbc2ae53486bfb08d21c8af7d2a215ba4957dc10",
     "scripts/task2_paper_en.txt": "0677f2529580b4487f54b9b60b0d8d9d9ac3efd66722cc2103c34afd8fac8588",
     "scripts/paper_selection_checks.py": "5b238d565682769290f3b9b5a70183c1cb54fd2c4baf89311894c1bcae0f2dfd",
@@ -44,7 +44,7 @@
     "examples/paper-tables.json": "af86a71e6a33f40eaa524d1d1706d4ba8dc936b224b5f030c7509f9263f80730",
     "docs/assets/Inter-OFL.txt": "5dd548d31a85f756e01d63e00d7faf1e324103ed3e9102fcbbabf2cc2db6dd39",
     "docs/assets/cover.png": "b60be59b5d6bf48477740d3c89c1e1ea16abac21688f4420a3857df811a0608c",
-    "docs/assets/csi300-study.pdf": "2366fe369a7d55f0a59f9a6d820c20519eadc78ba40f1cd7f25811005d50fc02",
+    "docs/assets/csi300-study.pdf": "82616a3b000ba355c9038925223d7e5b79346b68a2a949092b03205ffc975f2f",
     "docs/assets/fig1_lgb_original.png": "ca607518727703ceb371b99056e29fcfe897ce80322e9e9d4b23fd797c3bf561",
     "docs/assets/fig2_master_original.png": "37019e820f37d8624c413f5267aa6da06fe2906093c7984930d73e4e20a12971",
     "docs/assets/fig3_price_forecast.png": "329163740a21e72c97c637c11e4fddb124733e9f31d7f8752fe3f5cd0ee2e1a6",
@@ -59,11 +59,14 @@
     "docs/index.html": "7d11547bf03b7b4060121fcb29f570c735a2879c3c216205d5d6ca946301b37b",
     "docs/results.js": "f14b12fa5ed0f7fe14dba1e44472053d057c927f6b8c9a96113d3be2c1f8745d",
     "docs/style.css": "3158982ba898a4fdc41e7e693067ddb342b330e30e5a4ad2ec6efc42e73f64b0",
-    "scripts/build_paper_art.cjs": "431c3b90d0c04dc4336bc41a9794d1d7481bb929703e06ea162446a421a23754",
+    "scripts/build_paper_art.cjs": "816ac288ab68962742b9eec29aa7e5452b8399933d4c756eb7ba1e52abd23c67",
     "scripts/paper_art/github.png": "72014290fa1f3b5e2e1d9e046dd54c2de01c416003103320e987925d98300e30",
     "scripts/paper_art/web.png": "22bd885fc472fbe82855d6358dc8f9d8d1d2137e30dfecef11cdd2418fdfbd20",
     "scripts/paper_art/bull-bear.png": "73d957b53fe2e33a45573aac9d784d85952483e89b1987e3ca3269d691bc14c8",
     "scripts/paper_art/rule-left.png": "ded4f689a35efb6ec1053555756c480477faad48216bd5f2f8d94b9eb5f59658",
-    "scripts/paper_art/rule-right.png": "e909d045f46e6403e03dbcb7379ffba37ffc061a2bddda5a87feb1c2024bb085"
+    "scripts/paper_art/rule-right.png": "e909d045f46e6403e03dbcb7379ffba37ffc061a2bddda5a87feb1c2024bb085",
+    "scripts/paper_art/abstract-en.png": "f8bba6463d978d6919b87d0cb48f8e049c7b76297c6e231b532077f05d4315c2",
+    "scripts/paper_art/abstract-zh.png": "dd847be1cc36d1d519d4c405cde2869c5b896bc8fd528224d6138d572e73f443",
+    "scripts/paper_art/folio-note.png": "1bf5e712fab1d5dd4a1807ec259ac6ca618f9be1bdbb3eb143967ee976942ae9"
   }
 }
