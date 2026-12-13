@@ -14,6 +14,7 @@ from docx.opc.constants import RELATIONSHIP_TYPE as RT
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
+from lxml import etree
 
 ROOT = Path(__file__).resolve().parents[1]
 EV = ROOT / 'evidence'
@@ -237,18 +238,33 @@ def set_typeface(style, size_pt: float, bold: bool = False):
 def add_hyperlink_run(paragraph, label: str, url: str):
     link = OxmlElement('w:hyperlink')
     link.set(qn('r:id'), paragraph.part.relate_to(url, RT.HYPERLINK, is_external=True))
-    run = OxmlElement('w:r')
-    rPr = OxmlElement('w:rPr')
-    rPr.append(xml_el('w:color', **{'w:val': '1B365D'}))
-    rPr.append(xml_el('w:u', **{'w:val': 'single'}))
-    rPr.append(xml_el('w:sz', **{'w:val': '20'}))
-    run.append(rPr)
-    rPr.append(xml_el('w:rFonts', **{'w:ascii':'Times New Roman', 'w:hAnsi':'Times New Roman'}))
-    t = OxmlElement('w:t')
-    t.text = label
-    run.append(t)
-    link.append(run)
+    run = paragraph.add_run(label)
+    run.font.name = 'Times New Roman'
+    run.font.size = Pt(12.5)
+    run.font.color.rgb = RGBColor.from_string('114D90')
+    run.font.underline = True
+    link.append(run._r)
     paragraph._p.append(link)
+
+
+def title_mark(paragraph, key, width):
+    """Decorative artwork stays in the text flow and out of figure numbering."""
+    art = Path(__file__).with_name('paper_art') / (key + '.png')
+    run = paragraph.add_run()
+    mark = run.add_picture(str(art), width=Pt(width))
+    for edge in 'TBLR':
+        mark._inline.set('dist'+edge, '0')
+    props = mark._inline.docPr
+    props.set('name', 'Title artwork – ' + key)
+    props.set('descr', '')
+    ext = OxmlElement('a:extLst')
+    item = OxmlElement('a:ext')
+    item.set('uri', '{C183D7F6-B498-43B3-948B-1728B52AA6E4}')
+    ns = 'http://schemas.microsoft.com/office/drawing/2017/decorative'
+    etree.SubElement(item, '{'+ns+'}decorative', nsmap={'adec':ns}, val='1')
+    ext.append(item)
+    props.append(ext)
+    return run
 
 
 def add_docx_table(d, headers, rows, width_cm: float, weights: list, left=(0,), highlight_rows=()):
@@ -413,24 +429,43 @@ def build_editable_docx(assets, output, author, author_class, student_id, repo_u
 
     def title_block(title):
         document.core_properties.title = title.replace('\n',' ')
+        strip = document.add_paragraph(style='Paper Author')
+        strip.paragraph_format.keep_with_next = True
+        strip.paragraph_format.line_spacing = Pt(32)
+        strip.paragraph_format.space_after = Pt(3)
+        title_mark(strip, 'market', 480)
         document.add_paragraph(title, style='Title')
         name = document.add_paragraph(style='Paper Author')
-        name.paragraph_format.line_spacing = Pt(16)
+        name.paragraph_format.line_spacing = Pt(18)
         name.add_run(author).bold = True
-        name.runs[0].font.size = Pt(13)
-        if student_id:
-            info = (f'{author_class}      学号 {student_id}      贡献比例 100%' if zh else
-                    f'{author_class}      Student ID {student_id}      Contribution 100%')
-        else:
-            info = 'Machine Learning Investment Coursework'
-        affiliation = document.add_paragraph(info, style='Paper Author')
+        name.runs[0].font.size = Pt(14)
+        affiliation = document.add_paragraph(style='Paper Author')
+        affiliation.paragraph_format.line_spacing = Pt(17)
         affiliation.paragraph_format.space_after = Pt(6)
-        for label, url in [('GitHub', repo_url), ('项目主页' if zh else 'Project page', site_url)]:
+        if student_id:
+            student_label = '学号' if zh else 'Student ID'
+            identity = affiliation.add_run(f'{author_class}      {student_label} {student_id}      ')
+            identity.font.size = Pt(11.5)
+        else:
+            affiliation.add_run('Machine Learning Investment Coursework      ').font.size = Pt(11.5)
+        credit = affiliation.add_run('贡献比例 100%' if zh else 'Contribution 100%')
+        credit.font.size = Pt(13)
+        credit.bold = True
+        credit.font.color.rgb = RGBColor.from_string('006769')
+        for label, url, icon in [('GitHub', repo_url, 'github'),
+                                 ('项目主页' if zh else 'Project page', site_url, 'web')]:
             link = document.add_paragraph(style='Paper Author')
+            link.alignment = WD_ALIGN_PARAGRAPH.LEFT
+            link.paragraph_format.line_spacing = Pt(17.5)
             link.paragraph_format.space_after = Pt(1)
-            tag = link.add_run(label + '   ')
+            link.paragraph_format.left_indent = Pt(77)
+            link.paragraph_format.tab_stops.add_tab_stop(Pt(177))
+            glyph = title_mark(link, icon, 11.75)
+            glyph._r.get_or_add_rPr().append(xml_el('w:position', **{'w:val':'-3'}))
+            tag = link.add_run('  ' + label + '\t')
             tag.bold = True
-            tag.font.size = Pt(10)
+            tag.font.size = Pt(12.5)
+            tag.font.color.rgb = RGBColor.from_string('123965')
             add_hyperlink_run(link, url, url)
 
     source = Path(__file__).with_name(f'task2_paper_{language}.txt')

@@ -35,6 +35,8 @@ The following command recreates the editable English manuscript from the display
 python3 scripts/build_task2_paper.py docs/assets study.docx --display-tables examples/paper-tables.json --author "Yifei Lu" --repo-url https://github.com/e-fei/csi300-forecast-study --site-url https://e-fei.github.io/csi300-forecast-study/
 ```
 
+The first-page ornament uses all 252 closing balances of the frozen LightGBM rank portfolio (navy) and the CSI 300 Total Return Index (teal). The two paths share a scale. See Figure 4 for the labeled plot. The [title artwork](scripts/paper_art) is included, so rebuilding the document only needs the Python dependencies above. To regenerate the decorative strip and icons from the page assets, run `node scripts/build_paper_art.cjs docs` with sharp 0.35.5 installed.
+
 ## Full study pipeline
 
 Historical replay requires authorized copies of the snapshots listed in the configurations. Later vendor archives can differ. The scheduled cutoff excludes labels whose outcomes had not yet occurred.
