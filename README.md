@@ -1,12 +1,12 @@
 # Five-Day Price Prediction and Portfolio Selection in CSI 300 A-Shares
 
-[Research project page](https://e-fei.github.io/csi300-forecast-study/) · [Original account results](examples/five-accounts.csv) · [Forecast error estimates](evidence/paper-20261210-a/price-uncertainty.csv)
+[Paper](docs/assets/csi300-study.pdf) · [Research project page](https://e-fei.github.io/csi300-forecast-study/) · [Original account results](examples/five-accounts.csv) · [Forecast error estimates](evidence/paper-20261210-a/price-uncertainty.csv)
 
 This coursework study compares five-day stock price forecasts and executable portfolio rankings on the Shanghai and Shenzhen main-board subset of the CSI 300. Each simulated account starts with CNY 100,000 on 10 October 2025 and ends on 23 October 2026. The registered LightGBM rank portfolio returned −0.33%, 8.49 percentage points above the dividend-inclusive benchmark, with a 9.61% maximum drawdown.
 
 ## Explore the release
 
-- Open [docs/index.html](docs/index.html) in a browser after cloning, or visit the hosted page. The headline chart switches between after-cost return and maximum drawdown.
+- Open [docs/index.html](docs/index.html) in a browser after cloning, or visit the hosted page. Use Replay to follow all 252 trading sessions, or drag to one date. The chart switches between net assets and current drawdown. The summary tables report the largest drawdown over the full period.
 - [The factor dictionary](evidence/model-20261128-a/factor-dictionary.csv) gives the formulas for all 20 inputs. [The training configuration](configs/master-matrix-v1.json) defines the historical splits, ablations, seeds and ensemble.
 - [Original five-day errors](examples/five-day-price.csv) are in CNY per share. The [rank diagnostics](examples/rank-scores.csv) correlate predictions with subsequent open-to-open returns. [Nine exploratory accounts](evidence/master-explore-20261206-e/comparison.csv) use design choices made after observing the formal window.
 - [Historical cost and rebalancing tests](evidence/history-sensitivity-20261209-a/comparison.csv) use three separate years. [Corrected blend histories](evidence/blend-history-fix-20261209-a/comparison.csv) document results with the final ranking tree.
@@ -24,6 +24,16 @@ python3 -m http.server 8000 --directory docs
 
 Open http://localhost:8000 after starting the server. The CSVs in examples/ are aggregate outputs from the frozen runs. The tests construct an artificial binary price record and validate date alignment and unchanged-price forecasts.
 
+## Rebuild the paper
+
+The [selection checks](evidence/paper-20261210-a/selection-diagnostics.csv) use the ten stocks originally ranked highest on each of 50 rebalance dates with a complete holding horizon. The additional index comparison compounds the prior closing equity weight against the next daily index return, with zero interest on cash. These are retrospective diagnostics of the frozen accounts. The diagnostic script requires the original private snapshots.
+
+The following command recreates the editable English manuscript from the displayed table values and released figures. It requires Python 3.12, python-docx 1.2.0, pandas 2.2.3 and Pillow. No vendor data are needed to rebuild this document.
+
+```sh
+python3 scripts/build_task2_paper.py docs/assets study.docx --display-tables examples/paper-tables.json --author "Yifei Lu" --repo-url https://github.com/e-fei/csi300-forecast-study --site-url https://e-fei.github.io/csi300-forecast-study/
+```
+
 ## Full study pipeline
 
 Historical replay requires authorized copies of the snapshots listed in the configurations. Later vendor archives can differ. The scheduled cutoff excludes labels whose outcomes had not yet occurred.
@@ -34,7 +44,7 @@ Historical replay requires authorized copies of the snapshots listed in the conf
 | Factors and targets | scripts/development_panel.py, scripts/train_development.py, scripts/train_cutoff_candidates.py | Historical stock-day inputs, separate price and holding-period targets, and frozen tree weights. |
 | MASTER | scripts/master_matrix_fit.py, scripts/master_cutoff_pipeline.py | Local labeled training pack, chronological validation, five seeds and two objectives. Full historical fits used two A800 GPUs. |
 | Portfolio | scripts/issue_formal.py, scripts/run_formal_open.py, scripts/run_formal_ledgers.py | Day-by-day signals, orders with prior-close cash reservations, and corporate-action-aware daily assets. |
-| Evaluation | scripts/check_qlib_results.py, scripts/run_history_sensitivity.py, scripts/replay_formal_drawdown.py | Qlib metric checks, historical cost stress tests and a drawdown-to-order replay. |
+| Evaluation | scripts/check_qlib_results.py, scripts/paper_selection_checks.py, scripts/run_history_sensitivity.py, scripts/replay_formal_drawdown.py | Qlib metric checks, historical cost stress tests and a drawdown-to-order replay. |
 | Paper figures | scripts/plot_task2_paper.py, scripts/build_task2_paper.py | Read frozen input files to generate figures and editable tables. Author details are supplied at runtime. |
 
 Environment pins for the tree, market-data and CPU deep-learning stages are in configs/development-env-v1.txt, configs/formal-env-v1.txt and configs/master-macos-env-v1.txt. For the independent evaluation use pyqlib==0.9.7, mlflow==2.22.2, numpy==2.2.6 and pandas==2.2.3. The exact private replay also needs dated index membership, price limits, exchange notices and corporate actions in the project snapshot layout. Integration tests that consume these archives require local access to them.

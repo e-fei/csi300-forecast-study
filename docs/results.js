@@ -8,10 +8,13 @@
     const readout = document.getElementById('readout-tbody');
     const dateLabel = document.getElementById('inspect-date');
     const slider = document.getElementById('session-range');
+    const replayButton = document.getElementById('replay-sessions');
     const protocolNote = document.getElementById('protocol-note');
     const modeButtons = document.querySelectorAll('[data-protocol]');
     const measureButtons = document.querySelectorAll('[data-measure]');
+    const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
     const lastSession = data.dates.length - 1;
+    const millisecondsPerSession = 12_000 / Math.max(1, lastSession);
     const initialAssets = data.benchmark.nav[0];
     const dateFormat = new Intl.DateTimeFormat('en-GB', {
       day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'
@@ -27,12 +30,19 @@
       mom75_lowvol25_bearhalf: 'Low volatility (half-risk)', exp_momentum20: '20-day momentum',
       csi300_tr: 'CSI 300 Total Return'
     };
+    const colors = {
+      repaired: '#1e715b', momentum20: '#a36327', csi300_tr: '#647990',
+      lgb_mom75: '#1e715b', master12_mom75: '#934b6d', mom75_lowvol25: '#325c95'
+    };
 
     let protocol = 'frozen';
     let measure = 'nav';
     let selection = lastSession;
     let shown = new Set();
     let geometry = null;
+    let markerLayer = null;
+    let playbackFrame = null;
+    let paused = false;
 
     for (const series of [...data.frozen, ...data.exploratory, data.benchmark]) {
       let peak = series.nav[0];
@@ -58,6 +68,10 @@
       return span;
     }
 
+    function seriesColor(series) {
+      return colors[series.id] || series.color;
+    }
+
     function svgElement(tag, attributes, content) {
       const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
       for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, String(value));
@@ -65,15 +79,36 @@
       return element;
     }
 
-    function renderChart() {
+    function revealPlot(paths, clipRect, width) {
+      const duration = 950;
+      const start = performance.now();
+      const finish = () => paths.removeAttribute('clip-path');
+      paths.setAttribute('clip-path', 'url(#plot-reveal)');
+      clipRect.setAttribute('width', 0);
+      // A background tab may delay animation frames. Always leave a complete chart.
+      window.setTimeout(finish, duration);
+      function frame(now) {
+        if (!paths.isConnected || !paths.hasAttribute('clip-path')) return;
+        const progress = Math.min(1, (now - start) / duration);
+        if (motionPreference.matches || progress >= 1) {
+          finish();
+          return;
+        }
+        clipRect.setAttribute('width', width * (1 - (1 - progress) ** 2));
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function renderChart(reveal = false) {
       const assets = measure === 'nav';
-      const width = Math.max(260, Math.round(svg.clientWidth));
+      const width = Math.max(220, Math.round(svg.clientWidth));
       const compact = width < 540;
-      const height = compact ? 226 : 304;
+      const height = compact ? 238 : 312;
       const left = compact ? 43 : 53;
       const right = width - 16;
-      const top = 32;
-      const bottom = height - 33;
+      const top = 31;
+      const bottom = height - 31;
       const values = available().flatMap(series => series[measure]);
       const step = assets ? 10000 : 5;
       const low = Math.floor(Math.min(...values) / step) * step;
@@ -81,7 +116,7 @@
       const x = index => left + (index / lastSession) * (right - left);
       const y = value => bottom - (value - low) / (high - low) * (bottom - top);
 
-      geometry = { width, left, right };
+      geometry = { width, left, right, top, bottom, x, y };
       svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
       svg.setAttribute('aria-label', assets ? 'Daily net asset values in CNY' : 'Daily drawdown from peak assets in percent');
       svg.replaceChildren();
@@ -106,19 +141,60 @@
         svg.append(svgElement('text', { x: x(index), y: height - 10, 'text-anchor': anchor }, label));
       }
 
-      for (const series of visible()) {
-        const points = series[measure].map((value, index) => `${x(index).toFixed(2)},${y(value).toFixed(2)}`);
-        svg.append(svgElement('polyline', {
-          points: points.join(' '), fill: 'none', stroke: series.color,
-          'stroke-width': series === data.benchmark ? 1.5 : 1.9,
-          'stroke-linejoin': 'round', 'stroke-dasharray': series.dash || ''
+      // Reveal the plotted samples without interpolating or altering the data.
+      const defs = svgElement('defs', {});
+      const clip = svgElement('clipPath', { id: 'plot-reveal' });
+      const clipRect = svgElement('rect', {
+        x: left - 2, y: top - 2, width: right - left + 4, height: bottom - top + 4
+      });
+      clip.append(clipRect);
+      defs.append(clip);
+      const gradient = svgElement('linearGradient', {
+        id: 'portfolio-wash', gradientUnits: 'userSpaceOnUse',
+        x1: 0, x2: 0, y1: top, y2: bottom
+      });
+      gradient.append(
+        svgElement('stop', { 'stop-color': '#309976', 'stop-opacity': .22 }),
+        svgElement('stop', { offset: '100%', 'stop-color': '#309976', 'stop-opacity': .025 })
+      );
+      defs.append(gradient);
+      svg.append(defs);
+
+      const paths = svgElement('g', {});
+      const selectedSeries = visible();
+      const primaryId = protocol === 'frozen' ? 'repaired' : 'lgb_mom75';
+      const primary = selectedSeries.find(series => series.id === primaryId);
+      if (assets && primary) {
+        const points = primary.nav.map((value, index) => `${x(index).toFixed(2)},${y(value).toFixed(2)}`);
+        paths.append(svgElement('polygon', {
+          points: [`${left},${bottom}`, ...points, `${right},${bottom}`].join(' '),
+          fill: 'url(#portfolio-wash)'
         }));
       }
-      svg.append(svgElement('line', { x1: x(selection), x2: x(selection), y1: top, y2: bottom, class: 'cursor' }));
+      for (const series of selectedSeries) {
+        const points = series[measure].map((value, index) => `${x(index).toFixed(2)},${y(value).toFixed(2)}`);
+        paths.append(svgElement('polyline', {
+          points: points.join(' '), fill: 'none', stroke: seriesColor(series),
+          'stroke-width': series.id === primaryId ? 2.45 : 1.75,
+          'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-dasharray': series.dash || ''
+        }));
+      }
+      svg.append(paths);
+      if (reveal && !motionPreference.matches) revealPlot(paths, clipRect, right - left + 4);
+      markerLayer = svgElement('g', {});
+      svg.append(markerLayer);
+      renderMarker();
+    }
+
+    function renderMarker() {
+      const { x, y, top, bottom } = geometry;
+      const mark = x(selection);
+      const cursor = svgElement('line', { x1: mark, x2: mark, y1: top, y2: bottom, class: 'cursor' });
+      markerLayer.replaceChildren(cursor);
       for (const series of visible()) {
-        svg.append(svgElement('circle', {
-          cx: x(selection), cy: y(series[measure][selection]), r: 3.5,
-          fill: series.color, stroke: '#fff', 'stroke-width': 1
+        markerLayer.append(svgElement('circle', {
+          cx: mark, cy: y(series[measure][selection]), r: 4,
+          fill: seriesColor(series), stroke: '#fff', 'stroke-width': 1.5
         }));
       }
     }
@@ -139,10 +215,11 @@
         name.scope = 'row';
         const marker = document.createElement('span');
         marker.className = 'row-label';
-        marker.append(swatch(series.color), names[series.id]);
+        marker.append(swatch(seriesColor(series)), names[series.id]);
         name.append(marker);
         tr.append(name);
-        for (const value of [moneyFormat.format(nav), `${net < 0 ? '−' : '+'}${Math.abs(net).toFixed(2)}%`, Math.abs(series.dd[selection]).toFixed(2) + '%']) {
+        const direction = net < 0 ? '−' : net > 0 ? '+' : '';
+        for (const value of [moneyFormat.format(nav), `${direction}${Math.abs(net).toFixed(2)}%`, Math.abs(series.dd[selection]).toFixed(2) + '%']) {
           const cell = document.createElement('td');
           cell.textContent = value;
           tr.append(cell);
@@ -157,7 +234,7 @@
         const button = document.createElement('button');
         button.type = 'button';
         button.setAttribute('aria-pressed', String(shown.has(series.id)));
-        button.append(swatch(series.color), names[series.id]);
+        button.append(swatch(seriesColor(series)), names[series.id]);
         button.addEventListener('click', () => {
           if (shown.has(series.id) && shown.size === 1) return;
           if (shown.has(series.id)) shown.delete(series.id);
@@ -178,19 +255,56 @@
       protocolNote.hidden = protocol === 'frozen';
       for (const button of modeButtons) button.setAttribute('aria-pressed', String(button.dataset.protocol === value));
       renderToggles();
-      renderChart();
+      renderChart(true);
       renderReadout();
     }
 
     function inspect(index) {
       if (selection === index) return;
       selection = index;
-      renderChart();
+      renderMarker();
       renderReadout();
     }
 
+    function stopPlayback(allowResume = false) {
+      if (playbackFrame !== null) cancelAnimationFrame(playbackFrame);
+      playbackFrame = null;
+      paused = allowResume;
+      replayButton.textContent = paused ? 'Resume' : 'Replay';
+    }
+
+    function startPlayback() {
+      const firstSession = paused ? selection : 0;
+      const start = performance.now();
+      paused = false;
+      replayButton.textContent = 'Pause';
+      inspect(firstSession);
+      function playFrame(now) {
+        const elapsed = Math.max(0, now - start);
+        const nextSession = Math.min(lastSession, firstSession + Math.floor(elapsed / millisecondsPerSession));
+        inspect(nextSession);
+        if (nextSession === lastSession) {
+          stopPlayback();
+        } else {
+          playbackFrame = requestAnimationFrame(playFrame);
+        }
+      }
+      playbackFrame = requestAnimationFrame(playFrame);
+    }
+
     slider.max = String(lastSession);
-    slider.addEventListener('input', () => inspect(slider.valueAsNumber));
+    slider.addEventListener('pointerdown', () => stopPlayback());
+    slider.addEventListener('input', () => {
+      stopPlayback();
+      inspect(slider.valueAsNumber);
+    });
+    replayButton.addEventListener('click', () => {
+      if (playbackFrame === null) startPlayback();
+      else stopPlayback(true);
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && playbackFrame !== null) stopPlayback(true);
+    });
     function inspectPointer(event) {
       if (!geometry) return;
       const rect = svg.getBoundingClientRect();
@@ -199,20 +313,38 @@
       inspect(Math.round(Math.max(0, Math.min(1, fraction)) * lastSession));
     }
     svg.addEventListener('pointermove', event => {
-      if (event.pointerType === 'mouse') inspectPointer(event);
+      if (event.pointerType === 'mouse' && playbackFrame === null) {
+        if (paused) stopPlayback();
+        inspectPointer(event);
+      }
     });
-    svg.addEventListener('click', inspectPointer);
+    svg.addEventListener('click', event => {
+      stopPlayback();
+      inspectPointer(event);
+    });
+    const settings = toggles.closest('details');
+    settings.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      settings.open = false;
+      settings.querySelector('summary').focus();
+    });
+    document.addEventListener('click', event => {
+      if (!settings.contains(event.target)) settings.open = false;
+    });
     for (const button of modeButtons) button.addEventListener('click', () => chooseProtocol(button.dataset.protocol));
     for (const button of measureButtons) {
       button.addEventListener('click', () => {
         measure = button.dataset.measure;
         for (const control of measureButtons) control.setAttribute('aria-pressed', String(control === button));
-        renderChart();
+        renderChart(true);
       });
     }
-    window.addEventListener('resize', renderChart);
-    svg.classList.add('explorer-chart');
+    new ResizeObserver(() => {
+      const width = Math.max(220, Math.round(svg.clientWidth));
+      if (geometry && width !== geometry.width) renderChart();
+    }).observe(svg);
     explorer.hidden = false;
+    document.querySelector('.measure-toggle').hidden = false;
     chooseProtocol('frozen');
   }
 

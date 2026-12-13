@@ -574,7 +574,7 @@ def fig7_exploratory_hybrids(dest: Path):
     format_date_axis(ax_nav, dts)
 
     # Panel (b): Risk-Return Efficiency Frontier (Max Drawdown % vs Net Return %)
-    ax_front.set_title('(b) Risk–return frontier', loc='left', pad=5)
+    ax_front.set_title('(b) Return vs. drawdown', loc='left', pad=5)
     ax_front.axvspan(6.6, 10.6, ymin=0.60, ymax=0.97, color='#ECFDF5', alpha=0.88, zorder=0)
     ax_front.axhline(0, color='#64748B', lw=0.55, ls='--', zorder=1)
 

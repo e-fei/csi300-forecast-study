@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Five-Day Price Prediction and Portfolio Selection in CSI 300 A-Shares</title>
   <meta name="description" content="Five-day price forecasts and simulated portfolio returns for main-board A-shares in the CSI 300.">
+  <meta name="theme-color" content="#f7f9f6">
   <meta name="citation_title" content="Five-Day Price Prediction and Portfolio Selection in CSI 300 A-Shares">
   <meta name="citation_author" content="Lu, Yifei">
   <meta name="citation_publication_date" content="2026">
@@ -19,151 +20,179 @@
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
-  <header class="masthead">
-    <h1>Five-Day Price Prediction and Portfolio Selection in CSI 300 A-Shares</h1>
-    <p class="author"><a href="https://github.com/e-fei">Yifei Lu</a><sup>*</sup></p>
-    <p class="affiliation"><sup>*</sup> Sole author · 2026 coursework study</p>
-    <nav class="paper-links" aria-label="Project resources">
-      <a class="paper-link" href="assets/csi300-study.pdf">Read the paper</a>
-      <a class="code-link" href="https://github.com/e-fei/csi300-forecast-study">GitHub</a>
-    </nav>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="wordmark" href="#main">CSI 300 Study</a>
+      <nav aria-label="Page sections">
+        <a href="#interactive-explorer">Results</a>
+        <a href="#abstract">Abstract</a>
+        <a href="#architectures">Methods</a>
+      </nav>
+    </div>
   </header>
 
   <main id="main">
-    <section class="section abstract" id="abstract">
-      <h2>Abstract</h2>
-      <p>We test whether five-day forecasts can guide a stock portfolio through a falling market. LightGBM and MASTER each learn one target for closing prices and another for five-session returns from the next open. Across 60,635 stock-days, the blend improved the mean absolute error by CNY 0.0018 per share. The 95% interval includes zero. The prespecified LightGBM ranker finished at −0.33% after costs, versus −8.82% for the CSI 300 Total Return Index. Momentum earned +8.59% and reached an 18.66% maximum drawdown.</p>
-    </section>
+    <div class="opening">
+      <div class="shell">
+        <section class="masthead" aria-labelledby="page-title">
+          <div>
+            <p class="overline">Empirical asset pricing</p>
+            <h1 id="page-title">Five-Day Price Prediction and Portfolio Selection in <span>CSI 300 <span class="unbroken">A-Shares</span></span></h1>
+            <p class="author">Yifei Lu</p>
+          </div>
+          <div class="masthead-side">
+            <p>Five-day stock forecasts, executable portfolio rankings, and the trade-off between returns and drawdown.</p>
+            <nav class="paper-links" aria-label="Project resources">
+              <a class="paper-link" href="assets/csi300-study.pdf">Read the paper</a>
+              <a class="code-link" href="https://github.com/e-fei/csi300-forecast-study">GitHub</a>
+            </nav>
+          </div>
+        </section>
 
-    <section class="section" id="interactive-explorer">
-      <div class="prose">
-        <h2>Portfolio performance</h2>
-        <p>Each simulation starts with CNY 100,000 and deducts trading costs and taxes. Use the chart to inspect any session from 10 October 2025 to 23 October 2026.</p>
-      </div>
-      <div class="explorer" id="explorer" hidden>
-        <div class="controls">
-          <div class="toggle" role="group" aria-label="Evaluation protocol">
-            <button type="button" class="mode-tab" data-protocol="frozen" aria-pressed="true">Frozen V1</button>
-            <button type="button" class="mode-tab" data-protocol="exploratory" aria-pressed="false">Exploratory</button>
+        <section id="interactive-explorer" class="performance" aria-labelledby="performance-title">
+          <div class="performance-head">
+            <div>
+              <h2 id="performance-title">Portfolio performance</h2>
+              <p>10 Oct 2025 – 23 Oct 2026 · CNY 100,000 starting capital</p>
+            </div>
+            <div class="toggle measure-toggle" role="group" aria-label="Chart measure" hidden>
+              <button type="button" data-measure="nav" aria-pressed="true">Net assets</button>
+              <button type="button" data-measure="dd" aria-pressed="false">Drawdown</button>
+            </div>
           </div>
-          <div class="toggle" role="group" aria-label="Chart measure">
-            <button type="button" class="measure-tab" data-measure="nav" aria-pressed="true">Net assets</button>
-            <button type="button" class="measure-tab" data-measure="dd" aria-pressed="false">Drawdown</button>
+          <div class="explorer" id="explorer" hidden>
+            <div class="chart-choices">
+              <div class="toggle" role="group" aria-label="Evaluation protocol">
+                <button type="button" data-protocol="frozen" aria-pressed="true">Frozen V1</button>
+                <button type="button" data-protocol="exploratory" aria-pressed="false">Post-period exploration</button>
+              </div>
+              <details class="series-settings">
+                <summary>Portfolios</summary>
+                <div id="series-toggles" class="series-toggles" role="group" aria-label="Plotted portfolios"></div>
+              </details>
+            </div>
+            <p class="protocol-note" id="protocol-note" hidden>Portfolios specified after reviewing the formal results.</p>
+            <svg id="wealth-svg" class="explorer-chart" role="img" aria-label="Daily net asset values"></svg>
+            <div class="session-controls">
+              <button class="replay-button" type="button" id="replay-sessions" aria-controls="session-range">Replay</button>
+              <label for="session-range">Select a session</label>
+              <input type="range" id="session-range" min="0" max="251" value="251">
+              <output id="inspect-date" for="session-range" aria-live="off">23 Oct 2026</output>
+            </div>
+            <div class="table-scroll" tabindex="0" role="region" aria-label="Values for the selected session">
+              <table class="booktabs readout">
+                <thead>
+                  <tr><th scope="col">Portfolio</th><th scope="col">Assets (CNY)</th><th scope="col">Net return</th><th scope="col" title="Drawdown on the selected date">Current DD</th></tr>
+                </thead>
+                <tbody id="readout-tbody"></tbody>
+              </table>
+            </div>
           </div>
-        </div>
-        <p class="protocol-note" id="protocol-note" hidden>These portfolios were specified after reviewing the formal results.</p>
-        <svg id="wealth-svg" role="img" aria-label="Daily net asset values"></svg>
-        <div class="session-controls">
-          <label for="session-range">Trading session</label>
-          <input type="range" id="session-range" min="0" max="251" value="251">
-          <output id="inspect-date" for="session-range">23 Oct 2026</output>
-        </div>
-        <div class="table-scroll" tabindex="0" role="region" aria-label="Values for the selected session">
-          <table class="booktabs readout">
-            <thead>
-              <tr><th scope="col">Portfolio</th><th scope="col">Assets (CNY)</th><th scope="col">Net return</th><th scope="col">Daily drawdown</th></tr>
-            </thead>
-            <tbody id="readout-tbody"></tbody>
-          </table>
-        </div>
-        <details class="series-settings">
-          <summary>Choose plotted portfolios</summary>
-          <div id="series-toggles" class="series-toggles" role="group" aria-label="Plotted portfolios"></div>
-        </details>
+          <noscript>
+            <figure>
+              <a class="figure-link" href="assets/fig4_frozen_accounts.png"><img src="assets/fig4_frozen_accounts.png" alt="Daily net assets, drawdown, exposure and trading costs for the prespecified accounts."></a>
+              <figcaption>Prespecified portfolio performance.</figcaption>
+            </figure>
+          </noscript>
+          <details class="detail">
+            <summary>All prespecified results</summary>
+            <div class="table-scroll" tabindex="0" role="region" aria-label="Prespecified account results">
+              <table class="booktabs">
+                <thead><tr><th scope="col">Portfolio</th><th scope="col">Net return</th><th scope="col">Max. drawdown</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">LightGBM rank</th><td>−0.33%</td><td>9.61%</td></tr>
+                  <tr><th scope="row">50:50 LightGBM–MASTER blend</th><td>−0.04%</td><td>8.77%</td></tr>
+                  <tr><th scope="row">MASTER rank</th><td>−3.47%</td><td>9.27%</td></tr>
+                  <tr><th scope="row">LightGBM price-return rank</th><td>−4.89%</td><td>14.39%</td></tr>
+                  <tr><th scope="row">20-day momentum</th><td>+8.59%</td><td>18.66%</td></tr>
+                  <tr><th scope="row">CSI 300 Total Return Index</th><td>−8.82%</td><td>19.23%</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <figure>
+              <a class="figure-link" href="assets/fig4_frozen_accounts.png"><img loading="lazy" src="assets/fig4_frozen_accounts.png" alt="Daily net assets, drawdown, exposure and trading costs for the prespecified accounts."></a>
+              <figcaption>Prespecified portfolio performance.</figcaption>
+            </figure>
+          </details>
+        </section>
       </div>
-      <noscript>
-        <figure>
-          <a class="figure-link" href="assets/fig4_frozen_accounts.png"><img src="assets/fig4_frozen_accounts.png" alt="Daily net assets, drawdown, exposure and trading costs for the prespecified accounts."></a>
-          <figcaption>Prespecified portfolio performance.</figcaption>
-        </figure>
-      </noscript>
-      <details class="detail">
-        <summary>All prespecified results</summary>
-        <div class="table-scroll" tabindex="0" role="region" aria-label="Prespecified account results">
+    </div>
+
+    <div class="reading-column">
+      <section class="section abstract" id="abstract">
+        <h2>Abstract</h2>
+        <p>I compare LightGBM and MASTER on two targets: the closing price five sessions ahead and the return from the next open over five sessions. The blended price forecast reduced mean absolute error by CNY 0.0018 per share across 60,635 stock-days. The 95% interval includes zero. The prespecified LightGBM ranker finished at −0.33% after costs, versus −8.82% for the CSI 300 Total Return Index. Momentum earned +8.59% with an 18.66% maximum drawdown.</p>
+      </section>
+
+      <section class="section" id="exploratory-hybrids">
+        <div class="prose">
+          <h2>Post-period exploration</h2>
+          <p>After reviewing the formal results, I combined 75% momentum with a 25% model rank or low-volatility signal. The LightGBM blend gained 9.84% in the formal window and lost 23.18% in the 2022 historical replay.</p>
+        </div>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Three 75:25 momentum blends">
           <table class="booktabs">
-            <thead><tr><th scope="col">Portfolio</th><th scope="col">Net return</th><th scope="col">Max. drawdown</th></tr></thead>
+            <thead><tr><th scope="col">75% momentum + 25% of</th><th scope="col">Net return</th><th scope="col">Max. drawdown</th></tr></thead>
             <tbody>
-              <tr><th scope="row">LightGBM rank</th><td>−0.33%</td><td>9.61%</td></tr>
-              <tr><th scope="row">50:50 LightGBM–MASTER blend</th><td>−0.04%</td><td>8.77%</td></tr>
-              <tr><th scope="row">MASTER rank</th><td>−3.47%</td><td>9.27%</td></tr>
-              <tr><th scope="row">LightGBM price-return rank</th><td>−4.89%</td><td>14.39%</td></tr>
-              <tr><th scope="row">20-day momentum</th><td>+8.59%</td><td>18.66%</td></tr>
-              <tr><th scope="row">CSI 300 Total Return Index</th><td>−8.82%</td><td>19.23%</td></tr>
+              <tr><th scope="row">LightGBM rank</th><td>+9.84%</td><td>10.00%</td></tr>
+              <tr><th scope="row">Extended MASTER rank</th><td>+8.71%</td><td>8.39%</td></tr>
+              <tr><th scope="row">Low volatility</th><td>+8.47%</td><td>8.47%</td></tr>
             </tbody>
           </table>
         </div>
-        <figure>
-          <a class="figure-link" href="assets/fig4_frozen_accounts.png"><img loading="lazy" src="assets/fig4_frozen_accounts.png" alt="Daily net assets, drawdown, exposure and trading costs for the prespecified accounts."></a>
-          <figcaption>Prespecified portfolio performance.</figcaption>
-        </figure>
-      </details>
-    </section>
+        <details class="detail">
+          <summary>Hybrid curves and historical replays</summary>
+          <figure>
+            <a class="figure-link" href="assets/fig7_exploratory_hybrids.png"><img loading="lazy" src="assets/fig7_exploratory_hybrids.png" alt="Net asset paths, risk and return, and historical replays for post-period momentum blends."></a>
+            <figcaption>Hybrid returns, drawdowns, and historical replays.</figcaption>
+          </figure>
+          <p class="support-link"><a href="https://github.com/e-fei/csi300-forecast-study/blob/main/evidence/master-explore-20261206-e/comparison.csv">View all nine portfolios (CSV)</a></p>
+        </details>
+      </section>
 
-    <section class="section" id="exploratory-hybrids">
-      <div class="prose">
-        <h2>Exploratory portfolios</h2>
-        <p>After reviewing the formal results, we combined 75% momentum with a 25% model rank or low-volatility signal. The LightGBM blend gained 9.84% in the formal window and lost 23.18% in the 2022 historical replay.</p>
-      </div>
-      <div class="table-scroll" tabindex="0" role="region" aria-label="Three 75:25 momentum blends">
-        <table class="booktabs">
-          <thead><tr><th scope="col">75% momentum + 25% of</th><th scope="col">Net return</th><th scope="col">Max. drawdown</th></tr></thead>
-          <tbody>
-            <tr><th scope="row">LightGBM rank</th><td>+9.84%</td><td>10.00%</td></tr>
-            <tr><th scope="row">Extended MASTER rank</th><td>+8.71%</td><td>8.39%</td></tr>
-            <tr><th scope="row">Low volatility</th><td>+8.47%</td><td>8.47%</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <details class="detail">
-        <summary>Hybrid curves and historical replays</summary>
-        <figure>
-          <a class="figure-link" href="assets/fig7_exploratory_hybrids.png"><img loading="lazy" src="assets/fig7_exploratory_hybrids.png" alt="Net asset paths, risk and return, and historical replays for post-period momentum blends."></a>
-          <figcaption>Hybrid returns, drawdowns, and historical replays.</figcaption>
-        </figure>
-        <p class="support-link"><a href="https://github.com/e-fei/csi300-forecast-study/blob/main/evidence/master-explore-20261206-e/comparison.csv">View all nine portfolios (CSV)</a></p>
-      </details>
-    </section>
+      <section class="section" id="architectures">
+        <div class="prose">
+          <h2>Models and validation</h2>
+          <p>Both models use 16 stock factors and four market factors from TongdaXin daily bars and CSI index data. Two A800 GPUs ran 120 historical fits across 2022–2024. Qlib independently checked the formal rank correlations and drawdowns.</p>
+        </div>
+        <details class="detail">
+          <summary>Model diagrams</summary>
+          <figure>
+            <a class="figure-link" href="assets/fig2_master_original.png"><img loading="lazy" src="assets/fig2_master_original.png" alt="MASTER model with market-guided gating and intra-stock and inter-stock aggregation."></a>
+            <figcaption>MASTER architecture, from <a href="https://ojs.aaai.org/index.php/AAAI/article/view/27767">Li et al., Fig. 2</a>.</figcaption>
+          </figure>
+          <figure>
+            <a class="figure-link" href="assets/fig1_lgb_original.png"><img loading="lazy" src="assets/fig1_lgb_original.png" alt="Comparison of level-wise and leaf-wise tree growth in LightGBM."></a>
+            <figcaption>LightGBM tree growth, from the <a href="https://lightgbm.readthedocs.io/en/latest/Features.html#leaf-wise-best-first-tree-growth">official documentation</a> (MIT).</figcaption>
+          </figure>
+        </details>
+        <details class="detail" id="empirical-gallery">
+          <summary>Price forecasts and error intervals</summary>
+          <figure>
+            <a class="figure-link" href="assets/fig3_price_forecast.png"><img loading="lazy" src="assets/fig3_price_forecast.png" alt="Five-day price estimates and paired uncertainty relative to an unchanged-price baseline."></a>
+            <figcaption>Five-day prices and forecast errors.</figcaption>
+          </figure>
+        </details>
+        <details class="detail">
+          <summary>Stock selection</summary>
+          <p>Across 50 rebalance dates, the LightGBM ranker's top ten stocks led the eligible pool by an average of 0.236 percentage points in five-session holding returns before trading costs.</p>
+        </details>
+        <details class="detail">
+          <summary>Drawdown audit</summary>
+          <figure>
+            <a class="figure-link" href="assets/fig5_drawdown_replay.png"><img loading="lazy" src="assets/fig5_drawdown_replay.png" alt="Accounting breakdown of the largest peak-to-trough loss for the prespecified LightGBM portfolio."></a>
+            <figcaption>LightGBM drawdown by source of profit and loss.</figcaption>
+          </figure>
+        </details>
+        <details class="detail">
+          <summary>Ablations and transaction cost sensitivity</summary>
+          <figure>
+            <a class="figure-link" href="assets/fig6_historical_ablations.png"><img loading="lazy" src="assets/fig6_historical_ablations.png" alt="Historical attention and gate ablations, cost and rebalancing sensitivity, and turnover constraints."></a>
+            <figcaption>Historical ablations and trading sensitivity.</figcaption>
+          </figure>
+        </details>
+      </section>
 
-    <section class="section" id="architectures">
-      <div class="prose">
-        <h2>Models and validation</h2>
-        <p>Both models use 16 stock factors and four market factors from TongdaXin daily bars and CSI index data. Two A800 GPUs ran 120 historical fits across 2022–2024. Qlib independently checked the formal rank correlations and drawdowns.</p>
-      </div>
-      <details class="detail">
-        <summary>Model diagrams</summary>
-        <figure>
-          <a class="figure-link" href="assets/fig2_master_original.png"><img loading="lazy" src="assets/fig2_master_original.png" alt="MASTER model with market-guided gating and intra-stock and inter-stock aggregation."></a>
-          <figcaption>MASTER architecture, from <a href="https://ojs.aaai.org/index.php/AAAI/article/view/27767">Li et al., Fig. 2</a>.</figcaption>
-        </figure>
-        <figure>
-          <a class="figure-link" href="assets/fig1_lgb_original.png"><img loading="lazy" src="assets/fig1_lgb_original.png" alt="Comparison of level-wise and leaf-wise tree growth in LightGBM."></a>
-          <figcaption>LightGBM tree growth, from the <a href="https://lightgbm.readthedocs.io/en/latest/Features.html#leaf-wise-best-first-tree-growth">official documentation</a> (MIT).</figcaption>
-        </figure>
-      </details>
-      <details class="detail" id="empirical-gallery">
-        <summary>Price forecasts and error intervals</summary>
-        <figure>
-          <a class="figure-link" href="assets/fig3_price_forecast.png"><img loading="lazy" src="assets/fig3_price_forecast.png" alt="Five-day price estimates and paired uncertainty relative to an unchanged-price baseline."></a>
-          <figcaption>Five-day prices and forecast errors.</figcaption>
-        </figure>
-      </details>
-      <details class="detail">
-        <summary>Drawdown audit</summary>
-        <figure>
-          <a class="figure-link" href="assets/fig5_drawdown_replay.png"><img loading="lazy" src="assets/fig5_drawdown_replay.png" alt="Accounting breakdown of the largest peak-to-trough loss for the prespecified LightGBM portfolio."></a>
-          <figcaption>LightGBM drawdown by source of profit and loss.</figcaption>
-        </figure>
-      </details>
-      <details class="detail">
-        <summary>Ablations and transaction cost sensitivity</summary>
-        <figure>
-          <a class="figure-link" href="assets/fig6_historical_ablations.png"><img loading="lazy" src="assets/fig6_historical_ablations.png" alt="Historical attention and gate ablations, cost and rebalancing sensitivity, and turnover constraints."></a>
-          <figcaption>Historical ablations and trading sensitivity.</figcaption>
-        </figure>
-      </details>
-    </section>
-
-    <section class="section" id="bibtex">
+      <section class="section" id="bibtex">
       <details class="detail citation">
         <summary>Citation</summary>
         <button type="button" id="copy-bibtex" hidden>Copy BibTeX</button>
@@ -174,7 +203,8 @@
   url    = {https://e-fei.github.io/csi300-forecast-study/}
 }</pre>
       </details>
-    </section>
+      </section>
+    </div>
   </main>
 
   <dialog id="figure-dialog" aria-label="Enlarged figure">
@@ -182,7 +212,7 @@
     <img id="dialog-image" alt="">
   </dialog>
 
-  <footer>
+  <footer class="shell site-footer">
     <p>Layout inspired by <a href="https://nerfies.github.io/">Nerfies</a> and the <a href="https://github.com/eliahuhorwitz/Academic-project-page-template">Academic Project Page Template</a>.</p>
   </footer>
 </body>
