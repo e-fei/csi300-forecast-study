@@ -40,6 +40,7 @@
     const toggles = document.getElementById('series-toggles');
     const readout = document.getElementById('readout-tbody');
     const dateLabel = document.getElementById('inspect-date');
+    const traceDate = document.getElementById('trace-date');
     const slider = document.getElementById('session-range');
     const replayButton = document.getElementById('replay-sessions');
     const protocolNote = document.getElementById('protocol-note');
@@ -304,6 +305,9 @@
       slider.style.setProperty('--fill',selection*100/lastSession+'%');
       dateLabel.textContent=label;
       dateLabel.dateTime=data.dates[selection];
+      traceDate.hidden = protocol !== 'frozen' || !shown.has('repaired') || !window.CSI_REPLAY;
+      traceDate.href = '#replay-' + data.dates[selection];
+      traceDate.firstChild.textContent = 'Inspect LightGBM on ' + label;
       const selected=visible();
       if (legend.childElementCount!==selected.length || legend.dataset.ids!==selected.map(s=>s.id).join()) {
         legend.dataset.ids=selected.map(s=>s.id).join();
@@ -396,6 +400,11 @@
     }
 
     slider.max = String(lastSession);
+    traceDate.addEventListener('click', () => stopPlayback());
+    document.addEventListener('trade-replay:focus', () => {
+      if (playbackFrame !== null) stopPlayback(true);
+    });
+    document.addEventListener('trade-replay:ready', renderReadout);
     slider.addEventListener('pointerdown', () => stopPlayback());
     slider.addEventListener('input', () => {
       stopPlayback();

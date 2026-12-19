@@ -23,10 +23,13 @@
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="assets/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css?v=20261213b">
+  <link rel="stylesheet" href="replay.css?v=20261219">
   <script>try { if(localStorage.getItem('csi-theme')==='dark') document.documentElement.dataset.theme='dark' } catch {}</script>
   <script src="data.js" defer></script>
   <script src="cover.js?v=20261213b" defer></script>
-  <script src="results.js?v=20261213b" defer></script>
+  <script src="results.js?v=20261219" defer></script>
+  <script src="replay-data.js?v=20261219" defer></script>
+  <script src="replay.js?v=20261219" defer></script>
 </head>
 <body>
   <a class="skip" href="#abstract">Skip to research</a>
@@ -53,7 +56,7 @@
         CSI 300 <span>Study</span>
       </a>
       <nav id="navigation" aria-label="Sections">
-        <a href="#abstract">Abstract</a><a href="#results">Results</a><a href="#method">Method</a><a href="#bibtex">Citation</a>
+        <a href="#abstract">Abstract</a><a href="#results">Results</a><a href="#replay">Trade replay</a><a href="#method">Method</a><a href="#bibtex">Citation</a>
       </nav>
       <div class="nav-buttons">
         <button id="theme" type="button" aria-label="Switch to dark mode">
@@ -70,7 +73,8 @@
       <div class="resources">
         <a href="assets/csi300-study.pdf"><svg class="icon"><use href="#i-doc"/></svg>Paper</a>
         <a href="https://github.com/e-fei/csi300-forecast-study"><svg class="icon"><use href="#i-git"/></svg>GitHub</a>
-        <a href="#bibtex"><svg class="icon"><use href="#i-quote"/></svg>BibTeX</a>
+        <a href="#replay"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5 15 12 10 15.5Z" fill="currentColor"/></svg>Trade replay</a>
+        <a class="cite-link" href="#bibtex"><svg class="icon"><use href="#i-quote"/></svg>BibTeX</a>
       </div>
     </div>
     <button type="button" id="motion" aria-label="Pause cover animation"><svg class="icon"><use href="#i-pause"/></svg></button>
@@ -115,6 +119,7 @@
           <input id="session-range" aria-label="Trading session" type="range" min="0" max="251" value="251">
           <time id="inspect-date" datetime="2026-10-23">23 Oct 2026</time>
         </div>
+        <a href="#replay" id="trace-date" class="text-link" hidden>Inspect this session<svg class="icon"><use href="#i-arrow"/></svg></a>
         <details class="readout">
           <summary>Selected session</summary>
           <table><thead><tr><th>Portfolio</th><th>Assets (CNY)</th><th>Return</th><th>Current DD</th></tr></thead><tbody id="readout-tbody"></tbody></table>
@@ -152,6 +157,10 @@
       </div>
     </section>
 
+    <section id="replay" class="wide" aria-label="LightGBM trade replay">
+      <h2>Trade replay</h2>
+      <p class="period">The LightGBM portfolio lost ¥763.86 on 14 January 2026. Four orders filled at the open. Two planned buys had no free slot.</p>
+    </section>
     <section id="method">
       <div class="text-column">
         <h2>From forecasts to orders</h2>

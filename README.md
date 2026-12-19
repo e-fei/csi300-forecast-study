@@ -7,6 +7,8 @@ This coursework study compares five-day stock price forecasts and executable por
 ## Explore the release
 
 - Open [docs/index.html](docs/index.html) in a browser after cloning, or visit the hosted page. Use **Compare** to overlay strategies and **Replay** to follow all 252 sessions. Switch between cumulative return, net assets and drawdown. The summary table reports the maximum drawdown over the full period.
+- Open [Trade replay](https://e-fei.github.io/csi300-forecast-study/#replay) on the project page or use the [standalone view](docs/replay.html). With LightGBM rank visible under Frozen strategies, the link beneath the performance chart opens the selected date. The replay follows this one simulated account throughout the 252 sessions. **Rebalances only** steps through its 51 scheduled rebalances.
+- **Paper example** opens the 14 January 2026 session. Four orders filled and two planned purchases could not be submitted. **Stock P&L** breaks down the daily change after costs. Only the paper’s six example decisions identify securities. Anonymous rows have no persistent identifier across sessions. The full position ledger, quotes and model scores remain local.
 - In **What changed the outcome?**, jump to the 30 June 2026 low or switch to exploratory momentum blends. The exploratory view shows five accounts including the momentum control. Its CSV includes all nine accounts.
 - [The factor dictionary](evidence/model-20261128-a/factor-dictionary.csv) gives the formulas for all 20 inputs. [The training configuration](configs/master-matrix-v1.json) defines the historical splits, ablations, seeds and ensemble.
 - [Original five-day errors](examples/five-day-price.csv) are in CNY per share. The [rank diagnostics](examples/rank-scores.csv) correlate predictions with subsequent open-to-open returns. [Nine exploratory accounts](evidence/master-explore-20261206-e/comparison.csv) use design choices made after observing the formal window.
@@ -19,6 +21,7 @@ From the checkout root, use Python 3.12+ for the following examples. Both the sy
 
 ```sh
 python3 -m unittest discover -s tests -p test_tdx_intake.py -v
+python3 -m unittest discover -s tests -p test_trade_replay_page.py -v
 python3 scripts/plot_history_sensitivity.py evidence/history-sensitivity-20261209-a returns.svg
 python3 -m http.server 8000 --directory docs
 ```
@@ -48,6 +51,7 @@ Historical replay requires authorized copies of the snapshots listed in the conf
 | MASTER | scripts/master_matrix_fit.py, scripts/master_cutoff_pipeline.py | Local labeled training pack, chronological validation, five seeds and two objectives. Full historical fits used two A800 GPUs. |
 | Portfolio | scripts/issue_formal.py, scripts/run_formal_open.py, scripts/run_formal_ledgers.py | Day-by-day signals, orders with prior-close cash reservations, and corporate-action-aware daily assets. |
 | Evaluation | scripts/check_qlib_results.py, scripts/paper_selection_checks.py, scripts/run_history_sensitivity.py, scripts/replay_formal_drawdown.py | Qlib metric checks, historical cost stress tests and a drawdown-to-order replay. |
+| Interactive replay | scripts/build_trade_replay.py, scripts/build_offline_replay.py | The exporter reconciles each close against the original snapshots and writes a public allowlist of derived fields. The offline builder embeds private details only in a separate local file. |
 | Paper figures | scripts/plot_task2_paper.py, scripts/build_task2_paper.py | Read frozen input files to generate figures and editable tables. Author details are supplied at runtime. |
 
 Environment pins for the tree, market-data and CPU deep-learning stages are in configs/development-env-v1.txt, configs/formal-env-v1.txt and configs/master-macos-env-v1.txt. For the independent evaluation use pyqlib==0.9.7, mlflow==2.22.2, numpy==2.2.6 and pandas==2.2.3. The exact private replay also needs dated index membership, price limits, exchange notices and corporate actions in the project snapshot layout. Integration tests that consume these archives require local access to them.

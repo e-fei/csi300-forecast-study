@@ -56,8 +56,8 @@
     "docs/assets/mark.svg": "ee6803efdfb3b90119be5d4ee2700afb218e0e47378bf864626416221d897dfe",
     "docs/cover.js": "39a8102ca659bdc053a5abe0924d3ae5b5f61415d8ac3b19e362877f0d484fee",
     "docs/data.js": "d991f043954c3d656e021a2618502dd959c9b3848b71c76e2d986b624c0dc6d0",
-    "docs/index.html": "7d11547bf03b7b4060121fcb29f570c735a2879c3c216205d5d6ca946301b37b",
-    "docs/results.js": "f14b12fa5ed0f7fe14dba1e44472053d057c927f6b8c9a96113d3be2c1f8745d",
+    "docs/index.html": "461d5d7fefa5e130a698b47bdb81957ad456788879803d6d76fe94e5e4afe100",
+    "docs/results.js": "44b94619c4ad623475614ee8cb7c819f948265675e31a5030c34225d567da8a4",
     "docs/style.css": "3158982ba898a4fdc41e7e693067ddb342b330e30e5a4ad2ec6efc42e73f64b0",
     "scripts/build_paper_art.cjs": "816ac288ab68962742b9eec29aa7e5452b8399933d4c756eb7ba1e52abd23c67",
     "scripts/paper_art/github.png": "72014290fa1f3b5e2e1d9e046dd54c2de01c416003103320e987925d98300e30",
@@ -67,6 +67,13 @@
     "scripts/paper_art/rule-right.png": "e909d045f46e6403e03dbcb7379ffba37ffc061a2bddda5a87feb1c2024bb085",
     "scripts/paper_art/abstract-en.png": "f8bba6463d978d6919b87d0cb48f8e049c7b76297c6e231b532077f05d4315c2",
     "scripts/paper_art/abstract-zh.png": "dd847be1cc36d1d519d4c405cde2869c5b896bc8fd528224d6138d572e73f443",
-    "scripts/paper_art/folio-note.png": "1bf5e712fab1d5dd4a1807ec259ac6ca618f9be1bdbb3eb143967ee976942ae9"
+    "scripts/paper_art/folio-note.png": "1bf5e712fab1d5dd4a1807ec259ac6ca618f9be1bdbb3eb143967ee976942ae9",
+    "docs/replay.html": "da6a435321fb6118d3abe4e9d3872411d6dbebdb09794ed97ed42ddcbe8e7f89",
+    "docs/replay.js": "f7b1228ce12f1fef03423bd87d8311fb45b4efc910abb58364e147c96f6d7401",
+    "docs/replay-data.js": "2b597f7907d86b9a34639568bab3494ef558fbde52a5ea8a9695a04108776869",
+    "docs/replay.css": "1169f074a34babf6e0e5c26c57a2e450dfde3696cb8c48bf0fe54c036c6441a1",
+    "scripts/build_offline_replay.py": "9e6b797062871b50d1c5595d6fef8101687809138c20f39640322f0b1d30f247",
+    "scripts/build_trade_replay.py": "608b454babf7ef94c2c4b80a1c568fe2c40ddd908762dd7fa9666205bb20532b",
+    "tests/test_trade_replay_page.py": "6e20d0dedf9142382f6e4f73c8f84f07926747c080072120cf89135b4bdc8486"
   }
 }
