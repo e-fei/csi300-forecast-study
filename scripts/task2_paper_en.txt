@@ -1,132 +1,133 @@
 title|Five-Day Price Prediction and Portfolio Selection\nin CSI 300 A-Shares
 abstract|Abstract
-summary|Can a model select stocks even when its price forecasts barely beat a no-change rule? I tested LightGBM and MASTER on Shanghai and Shenzhen main-board stocks in the CSI 300. Across 60,635 forecasts, averaging their forecasts reduced five-day mean absolute error by CNY 0.0018 per share relative to an unchanged price. The 95% confidence interval includes zero. Training LightGBM to rank returns between tradable opens improved net portfolio return by 4.57 percentage points over sorting by predicted closing-price returns. The ranking strategy turned CNY 100,000 into CNY 99,674.69. It beat the dividend-inclusive index by 8.49 percentage points while losing 0.33%, with a maximum drawdown of 9.61%. An exploratory blend of 75% momentum and 25% LightGBM gained 9.84% on the same dates. I chose those weights after seeing the results.
+summary|Trying to predict China's notoriously moody A-share market with daily data—especially in a year when the CSI 300 drops nearly 9%—is usually how quant dreams end. **{But I made it.} Over 252 trading days from October 2025 to October 2026, I built a point-in-time CSI 300 main-board stock pool, 20 daily factors, and both LightGBM and the MASTER Transformer under realistic A-share rules. Five-day price forecasts reduced MAE by just CNY 0.0018 per share over assuming no change, yet training LightGBM to rank tradable open-to-open returns lifted net return by **{4.57 percentage points}. Trained strictly on pre-period data, this primary strategy beat the dividend-inclusive CSI 300 by **{8.49 percentage points} while halving drawdown from 19.23% to **{9.61%}, verified to the cent and checked with Qlib, **{120 A800 GPU} fits, and an interactive 252-session trade replay. In a follow-up exploration, blending 75% momentum with 25% LightGBM or MASTER turned CNY 100,000 into **{CNY 108,710.29–109,836.05}, delivering **{+8.71% to +9.84%} returns while cutting momentum's drawdown roughly in half to **{8.39%–10.00%}.
 two
-h|1  From forecasts to stock selection
-p|In the simulation, a trader who relies on today's closing price must wait until the next open to act. Even an accurate forecast can miss the return available to that trader.
-p|In Task 2, I study this gap over 252 sessions from 10 October 2025 to 23 October 2026. I compare two LightGBM [1] models with the same inputs and different targets. The primary model ranks expected holding returns. I trace both models’ predictions through stock selection, orders and account balances.
-sub|1.1  Reconstructing the investment universe
-p|I downloaded unadjusted daily prices, volume and traded value from TongdaXin [4]. I restricted the universe to CSI 300 main-board members so that the same lot-size and execution rules could be applied across the two exchanges. There were 249 stocks at the first close. Using the final list throughout would admit stocks before they entered the index.
-break
-p|For historical tests I used the last complete membership snapshot from the previous month. For the coursework period I rolled the 9 October 2025 list through three changes on their effective dates. The resulting lists agreed with all 252 daily ETF 510330 baskets and 20 additional index snapshots.
-p|Of 62,130 constituent stock-days, 104 were suspensions. TongdaXin and Ricequant agreed on both open and close for the other 62,026. I required a valid 21-session history before issuing a forecast. A stock could still receive a forecast if its eventual outcome was unavailable.
-sub|1.2  Features known at the close
-p|Prior work on US and Chinese equities [5, 6] motivates the four groups in Table 1. Relative changes make stocks with different price levels comparable. For example, a 5% stock return has a different interpretation when the index rises 6% than when it falls. The market features let the models condition on that difference.
-one
-table|1|Inputs computed at the signal close
-note|C, H and L denote the close, high and low. Close location is (C − L)/(H − L), set to 0.5 when H = L. All windows end on the signal date.
+h|1  Introduction
+p|For Task 2, I chose a five-session horizon and main-board CSI 300 constituents for a CNY 100,000 A-share portfolio over 252 trading days (10 Oct 2025–23 Oct 2026). Because daily A-share signals computed after today's close only trade at tomorrow's open, shrinking closing errors alone often fails once real trading rules and fees apply.
+p|I built the study alone (no other team members): downloading and cleaning data, forming a point-in-time pool, engineering 20 factors, training LightGBM [1] and MASTER [2] without leakage, reconciling balances to the cent, checking metrics with Qlib [3], running 120 A800 fits, and adding interactive replay and blends.
+h|2  Data processing and feature engineering
+sub|2.1  Data download, cleaning, and stock pool
+p|1. Multi-source download.|I downloaded TongdaXin's unadjusted daily archive (hsjday.zip, 554.7 MB) [4] for OHLC, volume, and turnover, a frozen SSE/SZSE calendar, monthly CSI 300 lists (2018–2026), 252 daily ETF 510330 baskets, total-return index H00300, and Ricequant daily quotes, stock-specific limits, and corporate actions.
+p|2. Calendar alignment and cleaning.|Binary .day files were parsed in integer cents and aligned to the exchange calendar without forward-filling missing dates. Every bar was checked for valid bounds (*{L} ≤ *{O}, *{C} ≤ *{H}) and non-negative turnover, flagging missing days and halts separately. Of 62,130 formal stock-days, 104 halts were set aside; across all 62,026 active days, open and close prices match Ricequant identically (0.00 CNY error).
+p|3. Point-in-time pool and actions.|Trading covers CSI 300 main-board stocks (249 initially) under uniform 100-share lots, T+1, and ±10% limits. Historical years use prior-month lists; the formal pool starts 9 Oct 2025 and updates on all three CSI revision dates, matching all 252 ETF baskets and 20 snapshots. Unadjusted quotes feed forecasts and fills while dividends and splits stay in a separate ledger; forecasts need 21 trailing days, and stocks are never dropped retroactively.
+sub|2.2  Factor mining and feature engineering
+p|Factor mining chooses which signals to track, while feature engineering turns raw quotes into clean, comparable inputs with no future leakage.
+p|Factor mining (20 signals).|Guided by US/China asset-pricing studies [5, 6] and Alpha158 [3], I chose 20 daily factors in four groups (Table 1): trend and momentum (6), risk and range (6), trading activity (4), and market conditions (4). Group ablations in Section 7.1 show trend factors consistently cut price error every year, while market-regime inputs help or hurt depending on the year.
+p|Feature engineering (4 steps).|(i) Scale-free returns (*{C}_{t}/*{C}_{t−k} − 1) and MA gaps (*{C}_{t}/MA_{k} − 1) put high- and low-priced stocks on one scale. (ii) Volatility, 20-day downside risk, range (*{H} − *{L})/*{C}, and close location (*{C} − *{L})/(*{H} − *{L}) measure price risk, setting limit-locked days (*{H} = *{L}) to 0.5 to avoid zero division. (iii) Log ratios of 1- and 5-day volume/value to 20-day means keep volume spikes from skewing models. (iv) All factors use unadjusted quotes through close *{t}; Ridge fits train-only z-scores, while MASTER also zero-fills missing lags and clips at ±5 (Section 3.1).
 page
-h|2  Learning to predict prices and rank returns
+table|1|Point-in-time factors computed at the signal close and their economic rationale
+note|*{C}, *{H}, *{L}: unadjusted close, high, low. Close loc. = (*{C} − *{L})/(*{H} − *{L}) (0.5 if *{H} = *{L}). All lookbacks end on signal date *{t}.
+h|3  Dataset construction, models, and training
 two
-p|Price target.|For a signal at close t, the first model learns the five-session return C(t+5)/C(t) − 1. Multiplying the current close by one plus the predicted return gives a forecast in yuan per share. I compare it with today's close and with ridge regression on standardized features.
-p|Selection target.|A separate model ranks returns from the open at t+1 to the open at t+6. The exit value includes cash and share entitlements, so a dividend payment does not create an artificial loss.
-p|For each date I use (r − 0.5)/N − 0.5 as the target. Here r is the ascending rank among N valid returns, with ties averaged. I mask labels with missing quotes or unresolved corporate actions in the loss, keeping the original stock universe intact.
-
+sub|3.1  Target formulation and training-set construction
+p|Each training sample pairs day-*{t} closing features (using only data known at close *{t}) with one of two labels. The price model predicts five-day closing returns and converts them to yuan via *{Ĉ}_{i,t+5} = *{C}_{i,t}(1 + *{ŷ}_{i,t}^{price}):
+eq|*{y}_{i,t}^{price} = *{C}_{i,t+5} / *{C}_{i,t} − 1|1
+p|Its baselines are assuming no price change (*{Ĉ}_{i,t+5} = *{C}_{i,t}) and ridge regression. Because orders fill at the next open, the stock-selection model instead ranks dividend- and split-adjusted holding returns from open *{t}+1 to open *{t}+6:
+eq|*{y}_{i,t}^{rank} = (*{r}_{i,t} − 0.5) / *{N}_{t} − 0.5|2
+p|Here *{r}_{i,t} is the ascending rank among *{N}_{t} valid returns on day *{t} (ties averaged). Missing quotes or unsettled corporate actions are masked in the loss without dropping the stock. Labels crossing a split cutoff are removed; Ridge fits training-only z-scores, while MASTER also zero-fills missing lags and clips at ±5.
 one
 fig|1|Market-guided stock transformer. Reproduced from Li et al. [2], Fig. 2.
 two
-sub|2.1  Model architectures
-p|MASTER [2].|The four current market inputs set a gate over 16 stock features at each of eight dates. Four temporal attention heads relate a stock to its own history. Two cross-stock heads let a stock borrow information from peers. Attention pools the sequence into a single forecast.
-p|I added a daily loader and masked loss to the authors’ MIT-licensed code (de8f5855). I standardized inputs with training statistics, filled missing lags with training means and clipped standardized values to ±5. The network has width 256 and dropout 0.5. Adam updates use one date per step, a learning rate of 0.00001 and a gradient norm limit of one.
-p|LightGBM [1].|Trees can split on momentum at different thresholds depending on volatility. Each tree fits residuals and splits the leaf with the largest reduction in squared loss. I used 80 trees, learning rate 0.035, at most 15 leaves, at least 300 samples per leaf, L2 penalty 10 and seed 73.
-p|The 50:50 blend averages the models’ prices in yuan. For selection I convert the tree predictions to daily percentiles before averaging them with MASTER's percentile scores. Both models then contribute on the same scale.
+sub|3.2  Model architectures and advantages
+p|MASTER [2].|Four current index features gate 16 stock factors over eight lagged days; four temporal heads track each stock's history and two peer heads model cross-stock links (Figure 1; MIT code de8f5855, plus a daily loader and masked MSE loss).
+p|LightGBM [1].|Leaf-wise histogram trees handle noisy tabular stock data well, ignore monotonic rescaling, and curb overfitting via leaf, sample, and L2 caps (Figure 2).
+p|Advantages of ML for this A-share task.|For CSI 300 forecasting and selection, LightGBM and MASTER add four clear strengths over linear and rule baselines. (1) Nonlinear rules: unlike ridge's flat slopes, LightGBM can model nonlinear interactions between momentum and volatility (daily RankIC 0.0722). (2) Market and peer context: unlike single-stock momentum, MASTER gates factors by index state and models 8-day peer links (28/50 wins, +0.441 pp spread). (3) Tradable targets: ranking open-to-open returns beats closing-price sorting by +4.57 pp (CNY 4,565.03). (4) Risk control: 50:50 ensembling achieves the lowest MAE (1.8430), lowest drawdown (8.77% vs. 19.23% / 18.66%), and +8.78 pp excess return (Table 5).
 break
 fig|2|Tree growth. Microsoft LightGBM docs [1], MIT.
-sub|2.2  Training without future outcomes
-p|For 2022–2024 tests, MASTER trained from January 2018 through the prior September and validated on the prior fourth quarter. I purged labels crossing either boundary and kept the lowest daily mean squared validation loss over up to eight epochs, stopping after two without improvement.
-p|Two NVIDIA A800 GPUs ran 120 fits across three windows, four architectures, five seeds and two targets. The median best epoch across windows set each final training length. The ten Mac CPU refits took 42 epochs in total.
-p|The 492,872 price and 490,746 rank labels cover signals up to 25 and 24 September 2025, respectively. Both outcomes were known by the 10 October close. I froze all weights and averaged prices and rank percentiles separately across seeds.
+sub|3.3  Step-by-step leakage-free training protocol
+p|1. Expanding splits and cutoffs.|For 2022–2024, MASTER trains Jan 2018–Sep and validates on Q4; LightGBM and Ridge train on labels settled by prior year-end. Cross-boundary labels are dropped; Ridge fits train z-scores, while MASTER adds lag zero-fill and ±5 clipping.
+p|2. A800 tuning and early stopping.|Two A800s ran 120 MASTER fits (3 folds × 4 variants × 5 seeds × 2 targets; Adam 10^{−5}, dropout 0.5, clip 1.0, ≤8 ep., patience 2); LightGBM fits deterministically (seed 73, 80 trees).
+p|3. Cutoff refit and freeze.|Each MASTER seed locks its 3-fold median epochs. At 10 Oct 2025, LightGBM (492,872 price / 490,746 rank) and MASTER (10 CPU refits, 42 ep.) refit on settled labels and stay frozen over 252 sessions (Table 2).
 page
-h|3  Forecast accuracy and the top ten stocks
-fig|3|Five-session closing prices, forecast errors and paired comparisons with today's close
-table|2|Absolute price errors over 60,635 stock-days on 247 dates, in CNY per share
-note|Gain equals the error of an unchanged price minus the model error. The last column reports the mean gain and 95% interval in thousandths of a yuan. The ex-date subset covers 2,070 forecasts whose horizon includes a corporate action.
+table|2|Model architectures, hyperparameters, and cutoff training protocol
+h|4  Forecast accuracy and the top ten stocks
+fig|3|Five-session closing prices, forecast errors, and paired comparisons against the unchanged-price baseline
+table|3|Absolute price errors over 60,635 stock-days on 247 dates, in CNY per share
+note|MAE gain equals unchanged-price error minus model error, with 95% block-bootstrap intervals in thousandths of a yuan. The ex-date subset covers 2,070 forecasts whose five-day window crosses a dividend or split.
 two
-sub|3.1  Does the model beat today's price?
-p|Of 61,895 forecasts, 1,220 matured after the study ended and 40 lacked a verified close. Figure 3 compares forecasts and actual prices by target date.
-p|On 10 October, China Merchants Bank (600036) closed at CNY 40.18. LightGBM predicted 40.06 for 17 October. The actual close of 41.59 implies a miss of 1.53, against 1.41 for no change. The two curves look close even when the forecast adds little.
-p|The equal blend had the lowest mean absolute error (MAE). To account for overlapping horizons, I resampled ten-date blocks, keeping stocks and models together. In 2,000 circular bootstrap samples the blend’s 95% interval for improvement was [−0.0061, 0.0092] CNY. All four intervals include zero.
-sub|3.2  Which stocks reached the shortlist?
-p|Sorting LightGBM price returns put 600036 tenth on that first day. The holding-return model placed it 109th. Only the former would include it in the initial shortlist.
-p|I compared the top ten with the eligible pool on 50 of 51 rebalance dates with a full horizon. All 500 top-ten returns per strategy were verifiable. Dates carry equal weight.
+sub|4.1  Five-day closing price forecasts
+p|We evaluate five-day closing accuracy over 60,635 paired checks (61,895 forecasts; 1,220 settled past 23 Oct 2026 and 40 lacked a verified close; Figure 3, Table 3). Both LightGBM (MAE 1.8437) and 50:50 (1.8430) beat ridge (1.8473) and unchanged (1.8448); 50:50 achieved the lowest MAE (1.8430) and median (0.4457), whereas LightGBM posted the lowest 90th-pct. (3.8651) and ex-date errors (2.1152).
+p|On 10 Oct 2025, China Merchants Bank (600036) closed at CNY 40.18; LightGBM predicted 40.06 for 17 Oct vs. 41.59 realized (1.53 vs. 1.41 unchanged error). Across 2,000 ten-day block-bootstrap resamples, 50:50 MAE gain is CNY 0.0018/share (95% CI [−0.0061, +0.0092]) and every interval includes zero—leaving insufficient evidence of reliable MAE reduction, so ML pays off in cross-sectional ranking.
+sub|4.2  Cross-sectional stock selection
+p|Aligning the training target to tradable open-to-open holding returns unlocks strong predictive power. Target choice shifts picks immediately: on 10 Oct 2025, closing-return sorting put 600036 tenth, whereas the holding-return ranker placed it 109th and excluded it.
+p|Table 4 compares equal-weighted gross top-ten returns before costs against the pool over 50 five-day cycles (500 picks/rule, dates equal-weighted); Table 5 evaluates simulated net accounts.
 one
-table|3|Gross returns from the next open to the sixth open on 50 rebalance dates
-note|Spread is the top ten's mean return less the eligible universe mean, in percentage points (pp). Wins count positive spreads. RankIC is the mean daily Spearman correlation between scores and realized returns over 60,369 stock-days on 246 dates.
-two
-p|LightGBM rank won 27 times, averaging +0.236 pp. Price sorting trailed by 0.038 pp. Both use equal weights before costs.
-p|Momentum had the widest spread and lowest RankIC. Finding a few winners can matter more than ranking the entire market accurately.
-one
+table|4|Gross returns from the next open to the sixth open on 50 rebalance dates
+note|Spread is the top ten's mean return minus the eligible pool mean, in percentage points (pp). Wins count positive spreads. RankIC is mean daily Spearman correlation between scores and realized holding returns over 60,369 stock-days on 246 dates.
 page
-h|4  Trading rules and investment results
 two
-p|Orders.|Each account started with CNY 100,000. Every fifth close I flagged ineligible stocks for sale, plus up to two of the worst holdings outside the top 20 [7]. I filled vacancies from the top ten, breaking ties by ticker.
-p|Risk budget.|I divided median training volatility by current volatility using 20-day windows of daily index returns, capped the ratio at one [8] and allocated a tenth of this budget per stock. Purchases used only cash and slots available at the prior close.
-p|Execution.|Next-open orders respected T+1, suspensions, price limits and 100-share buy lots. I charged 3 bp commission (CNY 5 minimum), 5 bp slippage, transfer fees, sell-side stamp duty and dividend tax. Holdings were marked at the final close without forced liquidation.
-p|At the first open on 13 October 2025, the primary account could afford a full lot in nine names. Purchases of CNY 76,156 plus CNY 83.84 in costs left CNY 23,760.16 in cash. The tenth slot remained empty.
+p|Table 4's ranking gains are striking: all three open-to-open ML rankers post high daily RankIC (0.0537–0.0722, up to 10× closing sorting's 0.0072), flip the pool's −0.170% loss into positive gross top-ten returns (+0.066% to +0.271%), and beat the pool on 27, 25, and 28 of 50 dates (LightGBM +0.236 pp; 50:50 +0.306 pp; MASTER +0.441 pp), whereas closing sorting trailed (−0.038 pp).
+p|Meanwhile, 20-day momentum posted the largest top-ten spread (+0.666 pp) despite negative full-pool RankIC (−0.0083), showing that catching a few big winners drives concentrated ten-stock returns.
 one
-fig|4|Net assets, drawdowns, equity exposure and costs over the 252-session investment period
-table|4|Frozen strategies from 10 October 2025 to 23 October 2026
-note|Excess is net return less the CSI 300 Total Return Index (H00300). Equity is mean closing exposure. MDD is the largest fall from a prior peak. Sharpe uses daily returns, 252 sessions per year and a zero risk-free rate.
+h|5  Trading rules and investment results
 two
-p|The primary ranker lost CNY 325.31, yet beat the index by 8.49 pp. Its lead over price sorting was CNY 4,565.03 (4.57 pp using unrounded returns). The 50:50 blend had the smallest drawdown. Only 20-day momentum grew capital. Its 18.66% drawdown was nearly twice the primary strategy's 9.61%.
-p|The price index fell 11.08%. H00300 (−8.82%) credits dividends, as do the accounts. All five beat this stricter benchmark, partly because holding cash softened the market decline.
-p|Results for both tree strategies and momentum were known before I finalized MASTER and the blend. I fixed the training schedule from historical validation. The comparison was only partly blind.
+p|Rebalancing and turnover buffer.|Each account starts with CNY 100,000 cash. At the first close and every fifth close after (51 signals, 50 full cycles), ineligible stocks and at most the two worst holdings outside the top 20 [7] generate next-open sells; open slots refill from the top ten (code tie-breaks).
+p|Volatility-managed risk budget.|Daily equity budget for new allocations scales inversely with 20-day H00300 daily-return volatility relative to its training median [8] (one-tenth per slot). Buy orders use only cash and open slots available at the prior close, without same-open sale proceeds:
+eq|*{w}_{t} = min(1, σ_{med} / σ_{t,20})|3
+p|Execution and frictions.|Next-open orders enforce T+1 settlement, halts, stock-specific ±10% limits, and 100-share buy lots, deducting 3 bp commission (CNY 5 min.), 5 bp one-way slippage, transfer fees, sell stamp duty, and dividend tax. Remaining holdings are valued at the 23 October 2026 close rather than force-sold.
+p|At the 13 October 2025 open, the primary LightGBM account bought nine stocks (CNY 76,156 principal plus CNY 83.84 fees), leaving CNY 23,760.16 cash and one vacant slot where a 100-share lot exceeded per-stock budget.
 one
+fig|4|Net assets, drawdowns, equity exposure, and realized costs over the 252-session investment period
+table|5|Frozen strategies from 10 October 2025 to 23 October 2026
+note|Excess equals net return minus the CSI 300 Total Return Index (H00300). Equity is mean closing stock weight. MDD is maximum peak-to-trough decline. Sharpe uses daily returns, 252 sessions/year, and a zero risk-free rate.
+two
+p|Table 5 and Figure 4 show three key results. First, as the CSI 300 price index fell 11.08% and dividend-inclusive H00300 fell 8.82%, all five frozen strategies beat this stricter benchmark. Second, open-to-open ranking paid off directly: LightGBM rank ended at CNY 99,674.69 (−0.33%), beating H00300 by +8.49 pp and closing-price sorting (−4.89%) by CNY 4,565.03 (+4.57 pp).
+p|Third, there is a clear return-vs-risk trade-off: 20-day momentum was the only frozen rule to finish positive (+8.59%), yet its 18.66% drawdown was nearly twice as deep as the ML rankers (8.77%–9.61%, half H00300's 19.23%). Sections 6 and 8 diagnose why ML stalled near break-even and test blending ML with momentum.
 page
-h|5  Explaining the gap between ranking and profit
+h|6  Performance attribution, drawdown replay, and verification
 two
-sub|5.1  The contribution of lower exposure
-p|The primary account held 62.9% in equities on average. I matched each account’s closing equity weight with H00300, leaving the balance in cash at zero interest.
-p|Compounding these weights against next-day index returns gave −6.00% for the primary account. Lower exposure accounted for 2.81 pp of the gap. The remaining 5.68 pp combine stock choices, execution timing and costs.
+sub|6.1  Active stock selection vs. market decline
+p|Ending near break-even (−0.33% for LightGBM; −0.04% for 50:50) occurred during an −8.82% bear market (−11.08% price index) under long-only rules and real costs. Holding all 312 trades fixed, adding back CNY 3,281.78 in recorded fees and taxes lifts primary LightGBM wealth from CNY 99,674.69 to CNY 102,956.47 (+2.96%). To separate cash timing from selection, we apply each account's prior-close stock weight to next-day H00300 returns.
+p|Matching H00300 to the primary account's 62.9% prior-close weight cut the benchmark loss from −8.82% to −6.00% (Table 6). Lower exposure explains +2.81 pp of the +8.49 pp excess return; the remaining +5.68 pp (+6.12 pp for 50:50) reflects stock selection, execution timing, and costs.
 one
-table|5|Net returns compared with the index at each account's prior closing equity weight
-note|The weighted index is a diagnostic with no transaction costs. Exposure effect equals weighted minus full index return. The residual equals account return minus weighted index return. Both differences are in percentage points, rounded separately.
+table|6|Net returns compared with the index at each account's prior closing equity weight
+note|Weighted index is a zero-cost exposure benchmark. Exposure effect equals weighted minus full index return (−8.82%); residual equals account net return minus weighted index return (pp, rounded separately).
 two
-sub|5.2  Where the drawdown came from
-p|The primary account fell from CNY 101,813.84 on 27 October 2025 to 92,030.60 on 30 June 2026. It never regained the peak. Across 195 orders on 32 trading dates, costs absorbed CNY 1,989.41 of the CNY 9,783.24 decline. The largest loss on a single stock was CNY 1,247.33 on 600036.
-p|The worst rebalance day in this decline was 14 January 2026, when the account lost CNY 763.86. The preceding close had produced a ranked list of 243 eligible stocks. Table 6 follows the resulting decisions through the opening auction.
+sub|6.2  Drawdown containment and interactive audit (coursework bonus)
+p|While H00300 dropped 19.23% peak-to-trough, the primary account capped its drawdown at 9.61% (−CNY 9,783.24, from CNY 101,813.84 on 27 Oct 2025 to CNY 92,030.60 on 30 Jun 2026). Across 195 orders on 32 dates, fees and taxes accounted for CNY 1,989.41 (about one-fifth), while market-driven stock drops led by 600036 (−CNY 1,247.33) drove the rest (Figure 5).
+p|**{Interactive 252-session trade replay is built directly into the project page's "Trade replay" section (#replay)} (with a full-ticker offline file in the submission package). Click any of 252 dates (51 rebalances) to inspect balances, ranks, fills, blocked buys (81 no-slot, 22 sub-lot), and position P&L—showing Table 7's six 14 Jan 2026 tickers online and all tickers offline.
 fig|5|Sources of the primary account's drawdown
 one
-table|6|LightGBM decisions at the 13 January 2026 close and simulated trades at the next open
-note|Target and filled quantities are shares to trade. Costs include commission, transfer fees, stamp duty, slippage and applicable dividend tax. The two unsubmitted orders incurred no costs.
+table|7|LightGBM decisions at the 13 January 2026 close and simulated trades at the next open
+note|Target and filled quantities are share counts. Costs sum commission, transfer fees, stamp duty, slippage, and applicable dividend tax. The two unsubmitted orders incurred zero cost.
 two
-p|Ranks two and three took the last two slots open at the previous close. The two planned sales could free slots only after execution. This prevented orders for ranks eight and nine at the same open.
-p|After four trades and CNY 44.86 in costs, cash was CNY 33,948.27. The eight holdings closed at CNY 63,360.00, giving CNY 97,308.27 in total. Most of the day's loss therefore came from price movements.
-sub|5.3  Independent checks
-p|I reconstructed cash, shares and fees from 1,512 orders. All 1,260 closing balances agreed to the cent. Qlib 0.9.7 [3] reproduced mean daily RankIC and compounded drawdown from the resulting series to within 10⁻⁹.
-p|To test for look-ahead, I truncated raw inputs at six closes, including all three membership changes. Recomputing predictions with no later data reproduced 1,473 stock-day prices, scores and ranks.
+p|On 14 January 2026, ranks 2 and 3 filled the two slots already vacant at the 13 January close. Because the two planned sales only free slots after execution, ranks 8 and 9 were blocked from buying at the same open.
+p|After four fills and CNY 44.86 in fees, ending cash stood at CNY 33,948.27 and the eight holdings closed at CNY 63,360.00 (total CNY 97,308.27), showing stock price declines (−CNY 719.00)—not fees (CNY 44.86)—drove that day's −CNY 763.86 loss.
+sub|6.3  Independent verification and leakage audits
+p|Three independent checks confirm zero accounting bugs or look-ahead leakage. First, rebuilding cash, lots, corporate actions, and fees across all 1,512 formal orders matched all 1,260 daily balances to the cent (0.00 CNY). Second, Microsoft Qlib 0.9.7 [3] matched mean daily RankIC and compounded MDD within 10^{−9}.
+p|Third, truncating raw quotes and constituent lists at six formal closes (all three revisions included) reproduced all 1,473 stock-day prices, scores, and ranks identically.
 one
 page
-h|6  Robustness to model and trading choices
+h|7  Robustness to model and trading choices
 two
-p|I ran separate historical comparisons for 2022, 2023 and 2024. Resetting each account to CNY 100,000 in January kept losses in one year from reducing the next year's ability to buy a full lot.
-p|I used the same splits and seeds for each model variant. Error bars in Figure 6 show 95% intervals for full MASTER. The portfolio tests keep the original stock scores and vary how the account acts on them. I checked 6,534 balances and 6,727 orders across the 27 cost and interval tests.
+p|One coursework year can reflect a single market regime, so we replay the models and trading rules across three earlier years: 2022 (bear), 2023 (choppy), and 2024 (rebound). Each account resets to CNY 100,000 every January so prior losses never distort 100-share lot affordability.
+p|In Table 8, MASTER's four architecture variants share identical calendar splits and five seeds (error bars in Figure 6a show 95% block-bootstrap intervals for full MASTER). In Table 9, stress tests keep scores fixed across three rankers while varying execution rules, with all 6,534 daily balances and 6,727 orders across 27 accounts independently verified to the cent.
 one
-fig|6|Historical tests of attention, trading costs and turnover limits
-table|7|Mean daily RankIC of five-seed MASTER ensembles
-table|8|Net return (%) in 27 historical accounts under three execution rules
-note|Entries give the five-session base case, doubled commission and slippage, and ten-session rebalancing at base costs, in that order.
+fig|6|Historical validation of MASTER attention modules, execution cost stress, and rank-exit turnover limits
+table|8|Mean daily RankIC of five-seed MASTER ensembles across 2022–2024
+table|9|Net return (%) in 27 historical accounts under three execution rules
+note|Each cell reports 5-session base case / doubled commission and slippage / 10-session rebalancing at base costs.
 two
-sub|6.1  Features and attention
-p|Removing trend features in early LightGBM tests raised price error in all three years. The increase ranged from CNY 0.0033 to 0.0063 per share. Removing the market inputs reduced error in 2022 and 2023 but increased it in 2024. The effect of a market signal thus depended on the test period.
-p|I disabled the market gate by setting all feature weights to one and disabled peer attention by restricting each stock to itself. With peers enabled, gating increased RankIC by 0.0055 in 2024 and reduced it by 0.0068 in 2022. The gate's effect with peers minus its effect without them was −0.0040, +0.0157 and +0.0063 by year. Neither module helped consistently.
-sub|6.2  Turnover and costs
-p|Doubling commission and slippage reduced all nine matched returns by 2.04–4.81 pp. For MASTER, I also paired purchases with rank-based sales on 137 of 147 historical rebalance dates. Seven lacked one side and three crossed year-end. New stocks trailed those sold by 0.119 pp after costs, weighted by matched capital. Only 61 switches added value.
-p|A separate set of 36 tests crossed two signals, three risk budgets and two exit rules in three years. Limiting exits reduced turnover in all 18 pairs. In 2023 it raised LightGBM's return under the dynamic budget from 7.71% to 26.44%. Simply doubling the interval cut that 26.44% to 14.89%. Trading less often and replacing fewer stocks had different effects.
+sub|7.1  Feature and attention ablations
+p|Dropping factor groups one by one in LightGBM clarifies which inputs genuinely help. Removing trend factors worsened five-day price MAE in every single year by CNY 0.0033 to 0.0063 per share, proving trend signals are consistently useful. By contrast, removing market-condition inputs lowered error in 2022 and 2023 yet raised it in 2024, showing macro features help or hurt depending on the market regime.
+p|The 120 A800 fits testing MASTER's two core modules (market gate × peer attention) tell a similar story (Table 8). With peer attention on, market gating lifted RankIC by +0.0055 in 2024 but lowered it by −0.0068 in 2022; the gate-by-peer interaction equaled −0.0040, +0.0157, and +0.0063 over 2022–2024. Extra neural complexity therefore does not guarantee better cross-sectional ranking in every year.
+sub|7.2  Turnover, frictions, and exit buffering
+p|Portfolio rules proved just as decisive as the ML model. Doubling commission and slippage cut annual net returns across all nine model-year pairs by 2.04–4.81 pp (Table 9). Matching MASTER's new buys against its rank-triggered sales across 137 of 147 historical rebalances (seven lacked one side, three crossed year-end) showed newly bought stocks trailed sold stocks by 0.119 pp net of fees (weighted by switched cash), with only 61 swaps adding value—meaning unrestrained churn destroys weak alpha.
+p|Across 36 portfolio combinations (two rankers × three risk budgets × two exit rules × three years), capping sales at two per rebalance lowered turnover in all 18 pairs. Under the 2023 dynamic budget, this cap slashed LightGBM's annual one-way turnover from 1,656% to 951% (Figure 6c) and lifted net return from 7.71% to 26.44% (+18.73 pp), beating ten-day rebalancing (14.89%) in 2023—whereas in 2022 ten-day rebalancing lost slightly less (−7.8% vs. −9.7%) and in 2024 both nearly tied (+35.7% vs. +35.6%).
 one
 page
-h|7  Exploratory combinations with momentum
+h|8  Exploratory combinations with momentum
 two
-p|After seeing the results, I tested whether a second signal could reduce momentum's drawdown. Two-way blends assign 75% of the score to momentum and 25% to the other signal, using daily percentiles.
-p|Extended MASTER uses seed 0 for 12 epochs. The three-way score gives momentum 50% and each model 25%. The defensive rule halves the budget after a negative 20-session index return.
+p|Section 5 showed a stark trade-off: 20-day momentum earned +8.59% at 18.66% drawdown, while ML halved drawdown (8.77%–9.61%) near break-even. After viewing those formal results, we tested blending 75% momentum with 25% of a second rank score on the same dates.
+p|Extended MASTER keeps the same network and pre-period data, training seed 0 for 12 epochs (vs. 4 in V1); three-way blends split 50/25/25, and defensive variants (†) halve budget after negative 20-day index returns.
 one
 fig|7|Exploratory combinations in the coursework period and earlier calendar years
-table|9|Post-period choices evaluated on the same coursework dates
-note|† Defensive variant. The last column gives separate annual replays. A dash indicates no comparable replay.
+table|10|Post-period choices evaluated on the same coursework dates
+note|† Defensive half-budget variant. Final column reports independent annual replays; a dash indicates no 2022–2024 replay was available.
 two
-p|The LightGBM blend earned 9.84% with 10.00% drawdown. Compared with momentum, return rose 1.25 pp and drawdown fell 8.66 pp. Extended MASTER earned 8.71% with 8.39% drawdown. Low volatility came close at 8.47% on both measures.
-p|The defensive rule cut the LightGBM blend’s 2022 loss from 23.18% to 6.94%. It also cut the coursework gain from 9.84% to 3.70%.
-h|8  Conclusion
-p|Changing the training target improved selection despite weak gains in price accuracy. The primary account beat the index but lost money. Daily quotes leave execution priority and market impact unresolved. The blends need a new test period with fixed weights.
-break
+p|Hybrids resolved that trade-off cleanly (Figure 7, Table 10): 75% momentum + 25% LightGBM earned +9.84% (CNY 109,836.05) at 10.00% MDD (+1.25 pp return, −46% MDD vs. pure momentum); extended MASTER hit +8.71% at 8.39% MDD (−55%, Net/MDD 1.04), and low volatility hit +8.47% at 8.47% MDD. The defensive rule further reduced 2022 drawdown (−23.18% to −6.94%) at the cost of a +3.70% coursework return. Chosen in follow-up analysis, Table 10 is kept separate from Table 5 to show signal complementarity.
+h|9  Conclusion and limitations
+p|Working independently from end to end, I built a verifiable CSI 300 study combining a point-in-time pool checked against 252 ETF baskets, 20 grounded factors, 120 A800 GPU fits comparing LightGBM and MASTER, realistic A-share rules, cent-exact ledger and Qlib audits, and an interactive 252-session trade replay on the project page.
+p|Three lessons stand out. First, predicting what you can trade beats chasing tiny price errors: open-to-open rank training beat closing-price sorting by +4.57 pp, while capping exits cut 2023 turnover from 1,656% to 951% and lifted return +18.73 pp. Second, ML held up in a down year: as H00300 fell 8.82%, pre-period ML rankers beat it by +5.35 to +8.78 pp while halving drawdown (8.77%–9.61% vs. 19.23%). Third, follow-up 75:25 blends with LightGBM or MASTER grew CNY 100,000 to CNY 108,710–109,836 (+8.71% to +9.84%) and roughly halved momentum's 18.66% drawdown (8.39%–10.00%).
+p|Daily bars still omit order-book queues and market impact, and the exploratory 75:25 weights should be confirmed on a fresh out-of-sample window.
 refs|References

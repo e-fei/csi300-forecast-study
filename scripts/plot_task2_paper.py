@@ -96,19 +96,19 @@ def trim_whitespace(im: Image.Image, pad: int = 10) -> Image.Image:
 
 def fig1_lightgbm_original(dest: Path):
     """Compose official Microsoft LightGBM level-wise vs. leaf-wise author diagrams untouched."""
-    lvl = trim_whitespace(Image.open(TP_FIG / 'lgb_level_wise.png'), pad=6)
-    leaf = trim_whitespace(Image.open(TP_FIG / 'lgb_leaf_wise.png'), pad=6)
+    lvl = trim_whitespace(Image.open(TP_FIG / 'lgb_level_wise.png'), pad=4)
+    leaf = trim_whitespace(Image.open(TP_FIG / 'lgb_leaf_wise.png'), pad=4)
 
-    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(3.42, 2.58), gridspec_kw={'height_ratios': [1, 1.12]})
-    fig.subplots_adjust(hspace=0.18, left=0.01, right=0.99, top=0.95, bottom=0.02)
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(3.50, 2.16), gridspec_kw={'height_ratios': [1, 1.12]})
+    fig.subplots_adjust(hspace=0.06, left=0.01, right=0.99, top=0.96, bottom=0.01)
 
     ax1.imshow(lvl)
     ax1.axis('off')
-    ax1.text(-0.01, 1.03, '(a)', transform=ax1.transAxes, fontsize=8.8, weight='bold', va='bottom')
+    ax1.text(-0.01, 1.01, '(a)', transform=ax1.transAxes, fontsize=8.8, weight='bold', va='bottom')
 
     ax2.imshow(leaf)
     ax2.axis('off')
-    ax2.text(-0.01, 1.03, '(b)', transform=ax2.transAxes, fontsize=8.8, weight='bold', va='bottom')
+    ax2.text(-0.01, 1.01, '(b)', transform=ax2.transAxes, fontsize=8.8, weight='bold', va='bottom')
 
     save_pub(fig, dest, dpi=600, also_svg=False)
 
@@ -168,8 +168,8 @@ def fig3_price_forecast(dest: Path, audit_csv: Path):
     stat = pd.DataFrame(rows)
     stat.to_csv(audit_csv, index=False, float_format='%.12g')
 
-    fig = plt.figure(figsize=(7.05, 2.35))
-    gs = fig.add_gridspec(2, 3, width_ratios=[1.38, 1.10, 1.08], height_ratios=[2.25, 1.0], hspace=0.14, wspace=0.38)
+    fig = plt.figure(figsize=(8.65, 2.24))
+    gs = fig.add_gridspec(2, 3, width_ratios=[1.34, 1.15, 1.16], height_ratios=[2.25, 1.0], hspace=0.14, wspace=0.34)
     ax_p = fig.add_subplot(gs[0, 0])
     ax_r = fig.add_subplot(gs[1, 0], sharex=ax_p)
     ax_ci = fig.add_subplot(gs[:, 1])
@@ -220,17 +220,19 @@ def fig3_price_forecast(dest: Path, audit_csv: Path):
         )
         ax_ci.text(
             r.improvement * 1000,
-            j - 0.26,
+            j - 0.24,
             f"{r.improvement*1000:+.2f} [{r.low*1000:+.1f}, {r.high*1000:+.1f}]",
             ha='center',
             va='bottom',
-            fontsize=6.35,
-            color='#334155',
+            fontsize=6.3,
+            color='#1E293B',
+            zorder=4,
+            bbox=dict(facecolor='white', edgecolor='none', alpha=0.88, pad=0.5),
         )
     ax_ci.set_yticks(range(len(order)))
     ax_ci.set_yticklabels([o[1] for o in order])
-    ax_ci.set_ylim(3.6, -0.75)
-    ax_ci.set_xlim(-14.2, 14.8)
+    ax_ci.set_ylim(3.55, -0.82)
+    ax_ci.set_xlim(-14.6, 15.0)
     ax_ci.set_xlabel(r'MAE reduction ($\times 10^{-3}$ CNY / share)')
     ax_ci.grid(axis='x', color=LIGHT_GRAY, lw=0.45, ls='--')
 
@@ -250,12 +252,25 @@ def fig3_price_forecast(dest: Path, audit_csv: Path):
     ax_q.scatter(x_pos, mae_all, marker='o', s=22, color=NAVY, zorder=4, label='All MAE')
     ax_q.scatter(x_pos, mae_act, marker='^', s=22, color=RUST, zorder=4, label='Ex-date MAE')
     ax_q.set_xticks(x_pos)
-    ax_q.set_xticklabels(m_lbls, fontsize=6.7, rotation=16, ha='right')
-    ax_q.set_xlim(-0.55, 4.55)
+    ax_q.set_xticklabels(m_lbls, fontsize=7.0)
+    ax_q.set_xlim(-0.58, 4.58)
     ax_q.set_ylabel('Absolute error (CNY)')
-    ax_q.set_ylim(0, 4.45)
+    ax_q.set_ylim(0, 5.15)
+    ax_q.set_yticks([0, 1, 2, 3, 4])
     ax_q.grid(axis='y', color=LIGHT_GRAY, lw=0.45, ls='--')
-    ax_q.legend(loc='upper right', fontsize=6.2, handletextpad=0.25, labelspacing=0.22, frameon=True, facecolor='white', edgecolor='none', framealpha=0.88)
+    ax_q.legend(
+        loc='upper center',
+        ncol=2,
+        fontsize=6.4,
+        handlelength=1.15,
+        handletextpad=0.3,
+        columnspacing=0.85,
+        labelspacing=0.25,
+        frameon=True,
+        facecolor='white',
+        edgecolor='#E2E8F0',
+        framealpha=0.96,
+    )
 
     save_pub(fig, dest)
 
@@ -268,12 +283,14 @@ def fig4_frozen_accounts(dest: Path):
     ])
     acc = checked_csv(FINAL, 'five-accounts.csv', 'result.json').set_index('model')
 
-    fig = plt.figure(figsize=(7.05, 3.55))
-    gs = fig.add_gridspec(2, 2, width_ratios=[1.58, 1.0], height_ratios=[1.25, 1.0], hspace=0.34, wspace=0.28)
-    ax_nav = fig.add_subplot(gs[0, 0])
-    ax_dd = fig.add_subplot(gs[1, 0], sharex=ax_nav)
-    ax_exp = fig.add_subplot(gs[0, 1])
-    ax_cost = fig.add_subplot(gs[1, 1])
+    fig = plt.figure(figsize=(8.65, 3.45))
+    outer = fig.add_gridspec(1, 2, width_ratios=[1.56, 1.04], wspace=0.24)
+    gs_left = outer[0].subgridspec(2, 1, height_ratios=[1.25, 1.0], hspace=0.26)
+    gs_right = outer[1].subgridspec(2, 1, height_ratios=[1.08, 1.0], hspace=0.56)
+    ax_nav = fig.add_subplot(gs_left[0])
+    ax_dd = fig.add_subplot(gs_left[1], sharex=ax_nav)
+    ax_exp = fig.add_subplot(gs_right[0])
+    ax_cost = fig.add_subplot(gs_right[1])
 
     specs = [
         ('momentum20', 'Momentum (+8.59%)', AMBER, '-', 1.28),
@@ -357,12 +374,12 @@ def fig4_frozen_accounts(dest: Path):
     ax_cost.set_yticks(y_c)
     ax_cost.set_yticklabels(cost_labels, fontsize=7.0)
     ax_cost.invert_yaxis()
-    ax_cost.set_xlim(0, 3950)
+    ax_cost.set_xlim(0, 4050)
     ax_cost.set_xlabel('Cumulative frictions & taxes (CNY)')
-    ax_cost.set_title('(d) Realized cost attribution', loc='left', pad=13)
+    ax_cost.set_title('(d) Realized cost attribution', loc='left', pad=16)
     ax_cost.grid(axis='x', color=LIGHT_GRAY, lw=0.45, ls='--')
     ax_cost.legend(
-        bbox_to_anchor=(0.0, 1.005, 1.0, 0.1),
+        bbox_to_anchor=(0.0, 1.015, 1.0, 0.1),
         loc='lower left',
         mode='expand',
         ncol=4,
@@ -400,7 +417,7 @@ def fig5_drawdown_replay(dest: Path):
 
     assert abs(sum(v for _, v, _ in items) - (-9783.24)) < 1e-6
 
-    fig, ax = plt.subplots(figsize=(3.42, 2.48))
+    fig, ax = plt.subplots(figsize=(3.48, 2.52))
     y_pos = np.arange(len(items))
     vals = [v for _, v, _ in items]
     cols = [c for _, _, c in items]
@@ -409,37 +426,43 @@ def fig5_drawdown_replay(dest: Path):
     running = 0.0
     for i, (val, col) in enumerate(zip(vals, cols)):
         start = running
-        ax.barh(i, val, left=start, height=0.60, color=col, alpha=0.88, edgecolor=col, lw=0.4)
+        ax.barh(i, val, left=start, height=0.58, color=col, alpha=0.88, edgecolor=col, lw=0.4, zorder=3)
         running += val
+        if i + 1 < len(vals):
+            ax.plot([running, running], [i + 0.29, i + 0.71], color='#94A3B8', lw=0.55, ls=':', zorder=2)
         if val < 0:
-            ax.text(running - 160, i, f"{val:+,.0f}", va='center', ha='right', fontsize=6.3, color='#0F172A')
+            ax.text(running - 180, i, f"{val:+,.0f}", va='center', ha='right', fontsize=6.3, color='#0F172A', zorder=5)
+        elif i < len(vals) - 1:
+            # Place positive-bar labels left of start so they never cross the -9,783 dashed net line
+            ax.text(start - 180, i, f"{val:+,.0f}", va='center', ha='right', fontsize=6.3, color='#0F172A', zorder=5)
         else:
-            ax.text(running + 160, i, f"{val:+,.0f}", va='center', ha='left', fontsize=6.3, color='#0F172A')
+            # Final bar terminates at -9,783.24; place its label cleanly to the right of the dashed line
+            ax.text(running + 220, i, f"{val:+,.0f}", va='center', ha='left', fontsize=6.3, color='#0F172A', zorder=5)
 
-    ax.axvline(0, color='#475569', lw=0.65, ls='--')
-    ax.axvline(-9783.24, color=NAVY, lw=0.85, ls='-.')
+    ax.axvline(0, color='#475569', lw=0.65, ls='--', zorder=1)
+    ax.axvline(-9783.24, color=NAVY, lw=0.85, ls='-.', zorder=2)
     ax.set_yticks(y_pos)
-    ax.set_yticklabels(lbls, fontsize=6.8)
+    ax.set_yticklabels(lbls, fontsize=6.75)
     ax.invert_yaxis()
-    ax.set_xlim(-14600, 1200)
+    ax.set_xlim(-15400, 1200)
     ax.set_xlabel('Cumulative peak-to-trough net P&L (CNY)')
-    ax.set_title('Peak-to-trough attribution (−CNY 9,783.24, −9.61%)', loc='left', fontsize=8.1, pad=5)
+    ax.set_title('Peak-to-trough attribution (−CNY 9,783.24, −9.61%)', loc='left', fontsize=7.95, pad=5)
     ax.grid(axis='x', color=LIGHT_GRAY, lw=0.45, ls='--')
 
-    # Place summary callout cleanly in open lower-right whitespace (x in [-6400, 900], y in [4.6, 7.3])
+    # Place summary callout cleanly in open lower-right whitespace
     ax.text(
-        -6300,
-        6.15,
+        -6800,
+        6.05,
         'Peak: 101,813.84 (2025-10-27)\n'
         'Trough: 92,030.60 (2026-06-30)\n'
         'Incl. 195-order fees: −1,989.41\n'
         'Worst day: 2026-01-14 (−763.86)\n'
         'Ledger diff: 0.00 CNY',
-        fontsize=6.0,
+        fontsize=6.15,
         va='center',
         ha='left',
         color='#1E293B',
-        bbox=dict(boxstyle='round,pad=0.32', facecolor='#F8FAFC', edgecolor='#CBD5E1', lw=0.55),
+        bbox=dict(boxstyle='round,pad=0.34', facecolor='#F8FAFC', edgecolor='#CBD5E1', lw=0.55),
     )
 
     save_pub(fig, dest)
@@ -499,11 +522,21 @@ def fig6_historical_ablations(dest: Path):
         ax2.plot(x + 0.07, mst_v, color=col, marker=mk, ms=3.4, lw=0.85, ls=':', alpha=0.82)
     ax2.set_xticks(x)
     ax2.set_xticklabels(['2022', '2023', '2024'])
+    ax2.set_xlim(-0.32, 2.32)
     ax2.set_ylabel('Annual net return (%)')
-    ax2.set_ylim(-24, 43)
+    ax2.set_ylim(-26, 44)
     ax2.grid(axis='y', color=LIGHT_GRAY, lw=0.45, ls='--')
-    ax2.legend(loc='upper left', fontsize=6.1, handlelength=1.25, labelspacing=0.2)
-    ax2.text(2.12, -19.5, 'Solid: LightGBM\nDotted: MASTER', fontsize=5.95, color='#475569', ha='right')
+    ax2.legend(loc='upper left', fontsize=6.0, handlelength=1.25, labelspacing=0.18, frameon=True, facecolor='white', edgecolor='none', framealpha=0.88)
+    ax2.text(
+        2.22,
+        -22.2,
+        'Solid: LightGBM\nDotted: MASTER',
+        fontsize=5.9,
+        color='#334155',
+        ha='right',
+        va='bottom',
+        bbox=dict(boxstyle='round,pad=0.22', facecolor='white', edgecolor='#CBD5E1', lw=0.45, alpha=0.92),
+    )
 
     # Panel (c): Turnover exit cap (cap-2 vs uncapped) on LightGBM dynamic budget
     ax3.set_title('(c) Rank-exit buffer (LightGBM)', loc='left', pad=5)
@@ -517,20 +550,21 @@ def fig6_historical_ablations(dest: Path):
     ax3.bar(x - bw / 2, cap2_ret, width=bw, color=NAVY, alpha=0.9, label='Cap ≤2 exits (V1)')
     ax3.bar(x + bw / 2, uncap_ret, width=bw, color='#94A3B8', alpha=0.9, label='Uncapped exits')
     ax3.text(
-        0.88,
-        cap2_ret[1] + 1.8,
-        f'+18.7 pp\n({cap2_to[1]:.0f}% vs {uncap_to[1]:.0f}%)',
-        fontsize=5.65,
+        0.84,
+        cap2_ret[1] + 2.0,
+        f'+18.7 pp\n(TO {cap2_to[1]:.0f}% vs {uncap_to[1]:.0f}%)',
+        fontsize=5.25,
         color=NAVY,
         ha='center',
+        va='bottom',
         weight='bold',
     )
     ax3.set_xticks(x)
     ax3.set_xticklabels(['2022', '2023', '2024'])
     ax3.set_ylabel('Annual net return (%)')
-    ax3.set_ylim(-18, 44)
+    ax3.set_ylim(-18, 46)
     ax3.grid(axis='y', color=LIGHT_GRAY, lw=0.45, ls='--')
-    ax3.legend(loc='upper left', fontsize=6.2, handlelength=1.0)
+    ax3.legend(loc='upper left', fontsize=6.05, handlelength=1.0, frameon=True, facecolor='white', edgecolor='none', framealpha=0.88)
 
     save_pub(fig, dest)
 
@@ -544,9 +578,9 @@ def fig7_exploratory_hybrids(dest: Path):
     hist_fix = pd.read_csv(EV / 'blend-history-fix-20261209-a' / 'comparison.csv').set_index(['year', 'model'])
 
     fig, (ax_nav, ax_front, ax_hist) = plt.subplots(
-        1, 3, figsize=(7.05, 2.62), gridspec_kw={'width_ratios': [1.28, 1.16, 1.04]}
+        1, 3, figsize=(8.95, 2.46), gridspec_kw={'width_ratios': [1.28, 1.22, 1.04]}
     )
-    fig.subplots_adjust(wspace=0.35)
+    fig.subplots_adjust(wspace=0.29)
 
     # Panel (a): Daily NAV trajectories of the 3 Star Hybrids vs Pure Momentum, Frozen LGB, and CSI 300 TR
     nav_specs = [
@@ -568,14 +602,14 @@ def fig7_exploratory_hybrids(dest: Path):
     ax_nav.axhline(100.0, color='#64748B', lw=0.5, ls='--')
     ax_nav.set_title('(a) Exploratory hybrid wealth paths', loc='left', pad=5)
     ax_nav.set_ylabel("Net assets (CNY '000)")
-    ax_nav.set_ylim(87, 138)
+    ax_nav.set_ylim(87, 152)
     ax_nav.grid(axis='y', color=LIGHT_GRAY, lw=0.45, ls='--')
-    ax_nav.legend(loc='upper left', fontsize=5.85, handlelength=1.3, labelspacing=0.18, frameon=True, facecolor='white', edgecolor='none', framealpha=0.86)
+    ax_nav.legend(loc='upper left', fontsize=5.7, handlelength=1.25, labelspacing=0.16, frameon=True, facecolor='white', edgecolor='none', framealpha=0.92)
     format_date_axis(ax_nav, dts)
 
     # Panel (b): Risk-Return Efficiency Frontier (Max Drawdown % vs Net Return %)
     ax_front.set_title('(b) Return vs. drawdown', loc='left', pad=5)
-    ax_front.axvspan(6.6, 10.6, ymin=0.60, ymax=0.97, color='#ECFDF5', alpha=0.88, zorder=0)
+    ax_front.axvspan(6.6, 10.6, ymin=0.58, ymax=0.92, color='#ECFDF5', alpha=0.88, zorder=0)
     ax_front.axhline(0, color='#64748B', lw=0.55, ls='--', zorder=1)
 
     star_keys = {'lgb_mom75', 'master12_mom75', 'mom75_lowvol25', 'mom75_lowvol25_bearhalf', 'momentum20'}
@@ -590,17 +624,17 @@ def fig7_exploratory_hybrids(dest: Path):
 
     b0 = frozen_acc.iloc[0]
     ax_front.scatter(b0.benchmark_max_dd_pct, b0.benchmark_pct, color=SLATE, marker='X', s=30, zorder=3)
-    ax_front.text(18.7, -7.8, 'CSI 300 TR\n(−8.82%)', fontsize=5.7, color=SLATE, ha='right')
+    ax_front.text(18.7, -8.2, 'CSI 300 TR\n(−8.82%)', fontsize=5.7, color=SLATE, ha='right')
 
-    # Star points with clean radial leader lines and zero overlap
+    # Star points with clean radial leader lines, dark readable ink, and zero overlap
     star_annotations = [
-        ('lgb_mom75', '25% LGB+Mom (+9.84%)', NAVY, '*', 74, (11.1, 11.1), 'left', True),
-        ('master12_mom75', '25% MASTER+Mom (+8.71%)', RUST, '*', 70, (6.55, 12.35), 'left', True),
-        ('mom75_lowvol25', '75% Mom+LowVol (+8.47%)', TEAL, '*', 70, (11.1, 6.7), 'left', True),
-        ('mom75_lowvol25_bearhalf', 'Half-risk (+5.90%, 7.21% DD)', PLUM, 'D', 25, (6.6, 2.2), 'left', True),
-        ('momentum20', 'Pure Mom\n(+8.59%, 18.66% DD)', AMBER, 'o', 32, (19.9, 4.4), 'right', True),
+        ('lgb_mom75', '25% LGB+Mom (+9.84%)', NAVY, NAVY, '*', 74, (11.1, 12.1), 'left', True),
+        ('master12_mom75', '25% MASTER+Mom (+8.71%)', RUST, RUST, '*', 70, (6.15, 13.8), 'left', True),
+        ('mom75_lowvol25', '75% Mom+LowVol\n(+8.47%)', TEAL, TEAL, '*', 70, (10.8, 5.8), 'left', True),
+        ('mom75_lowvol25_bearhalf', 'Half-risk (+5.90%, 7.21% DD)', PLUM, PLUM, 'D', 25, (6.2, 2.0), 'left', True),
+        ('momentum20', 'Pure Mom\n(+8.59%, 18.66% DD)', AMBER, '#9A5B0C', 'o', 32, (20.4, 3.7), 'right', True),
     ]
-    for mkey, lbl, col, mk, sz, (tx, ty), ha, use_arrow in star_annotations:
+    for mkey, lbl, col, tcol, mk, sz, (tx, ty), ha, use_arrow in star_annotations:
         r = exp_cmp.loc[mkey]
         ax_front.scatter(r.max_dd_pct, r.return_pct, color=col, marker=mk, s=sz, zorder=5, edgecolors='white', lw=0.45)
         if use_arrow:
@@ -609,23 +643,23 @@ def fig7_exploratory_hybrids(dest: Path):
                 xy=(r.max_dd_pct, r.return_pct),
                 xytext=(tx, ty),
                 fontsize=5.55,
-                color=col,
+                color=tcol,
                 weight='bold' if mk == '*' else 'normal',
                 ha=ha,
                 va='center',
-                arrowprops=dict(arrowstyle='-', color=col, lw=0.55, alpha=0.8, shrinkA=1, shrinkB=3),
+                arrowprops=dict(arrowstyle='-', color=tcol, lw=0.55, alpha=0.85, shrinkA=1, shrinkB=3),
             )
 
     ax_front.annotate(
         '',
-        xy=(10.35, 8.65),
-        xytext=(18.15, 8.59),
+        xy=(10.45, 8.65),
+        xytext=(18.10, 8.59),
         arrowprops=dict(arrowstyle='->', color=TEAL, lw=0.85, ls='--'),
     )
-    ax_front.text(14.5, 9.15, '−46% to −55% MDD', fontsize=5.65, color=TEAL, ha='center', weight='bold')
+    ax_front.text(14.3, 9.35, '−46% to −55% MDD', fontsize=5.65, color=TEAL, ha='center', weight='bold')
 
-    ax_front.set_xlim(6.2, 20.5)
-    ax_front.set_ylim(-10.5, 13.8)
+    ax_front.set_xlim(5.8, 20.7)
+    ax_front.set_ylim(-11.0, 15.3)
     ax_front.set_xlabel('Maximum drawdown (%) [lower ←]')
     ax_front.set_ylabel('Net cumulative return (%)')
     ax_front.grid(True, color=LIGHT_GRAY, lw=0.4, ls='--')
@@ -638,7 +672,7 @@ def fig7_exploratory_hybrids(dest: Path):
     h_series = [
         ('mom75_lowvol25', '75% Mom + 25% LowVol', TEAL),
         ('lgb_mom75', '25% LGB + 75% Mom', NAVY),
-        ('lgb_mom75_bearhalf', '25% LGB + Mom (half-risk)', PLUM),
+        ('lgb_mom75_bearhalf', '25% LGB + Mom (def.)', PLUM),
         ('momentum20', 'Pure 20d Momentum', AMBER),
     ]
     bw = 0.20
@@ -649,9 +683,9 @@ def fig7_exploratory_hybrids(dest: Path):
     ax_hist.set_xticks(xh)
     ax_hist.set_xticklabels(['2022', '2023', '2024'])
     ax_hist.set_ylabel('Annual net return (%)')
-    ax_hist.set_ylim(-38, 36)
+    ax_hist.set_ylim(-38, 52)
     ax_hist.grid(axis='y', color=LIGHT_GRAY, lw=0.45, ls='--')
-    ax_hist.legend(loc='upper left', fontsize=5.8, handlelength=0.95, labelspacing=0.2)
+    ax_hist.legend(loc='upper left', fontsize=5.65, handlelength=0.95, labelspacing=0.18, frameon=True, facecolor='white', edgecolor='none', framealpha=0.92)
 
     save_pub(fig, dest)
 

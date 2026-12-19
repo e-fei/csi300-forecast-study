@@ -1,6 +1,7 @@
 """Build the editable two-column paper from the frozen experiment tables."""
 import argparse
 import json
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -24,6 +25,34 @@ FULL_W_CM = 17.0
 COL_W_CM = 8.125
 COLUMN_GAP = Cm(0.75).twips
 BLACK = RGBColor.from_string('111827')
+NAVY = RGBColor.from_string('112B4F')
+SUB_NAVY = RGBColor.from_string('1B365D')
+RICH_TOKEN = re.compile(r'(\*\*\{[^}]+\}|\^\{[^}]+\}|_\{[^}]+\}|\*\{[^}]+\})')
+
+
+def add_rich_runs(paragraph, text: str, bold: bool = False, size_pt: float = None):
+    """Render lightweight inline math/emphasis markup (**{bold}, ^{sup}, _{sub}, *{italic})."""
+    for part in RICH_TOKEN.split(text):
+        if not part:
+            continue
+        if part.startswith('**{') and part.endswith('}'):
+            r = paragraph.add_run(part[3:-1])
+            r.bold = True
+        elif part.startswith('^{') and part.endswith('}'):
+            r = paragraph.add_run(part[2:-1])
+            r.font.superscript = True
+        elif part.startswith('_{') and part.endswith('}'):
+            r = paragraph.add_run(part[2:-1])
+            r.font.subscript = True
+        elif part.startswith('*{') and part.endswith('}'):
+            r = paragraph.add_run(part[2:-1])
+            r.italic = True
+        else:
+            r = paragraph.add_run(part)
+        if bold:
+            r.bold = True
+        if size_pt is not None:
+            r.font.size = Pt(size_pt)
 
 
 def fmt(x: float, n: int = 2, signed: bool = False) -> str:
@@ -32,14 +61,22 @@ def fmt(x: float, n: int = 2, signed: bool = False) -> str:
 
 
 def load_paper_tables():
-    """Assemble nine tables, including the post-hoc, fixed-shortlist diagnostics."""
-    # Table 1: 20 Point-in-time factors
-    t1_headers = ['Factor group', 'Count', 'Definition and lookback in trading sessions']
+    """Assemble ten tables, including factor rationale, hyperparameters, and diagnostics."""
+    # Table 1: 20 Point-in-time factors with definitions and economic rationale
+    t1_headers = ['Factor group', 'No.', 'Feature definitions (signal-close lookback)', 'Economic rationale & signal captured']
     t1_rows = [
-        ['Trend and momentum', '6', 'Returns over 1, 5, 10 and 20 sessions and close relative to its 5- and 20-session means'],
-        ['Risk and range', '6', '5- and 20-day volatility, daily and 5-day mean (H − L)/C, close location, 20-day downside risk'],
-        ['Trading activity', '4', 'Log ratios of 1- and 5-day mean volume and traded value to their respective 20-day means'],
-        ['Market conditions', '4', 'CSI 300 price index returns over 1, 5 and 20 sessions and 20-day return volatility'],
+        ['Trend & momentum', '6', '1-, 5-, 10-, and 20-day returns; close vs. 5- and 20-day means', 'Short-to-medium price persistence, breakout, and reversion'],
+        ['Risk & range', '6', '5- and 20-day vol.; daily & 5-day (H − L)/C; close loc.; 20-day downside', 'Volatility clustering, intraday pressure, and left-tail risk'],
+        ['Trading activity', '4', 'Log ratios of 1- and 5-day mean volume & traded value to 20-day means', 'Abnormal liquidity surges, attention, and volume confirmation'],
+        ['Market conditions', '4', 'CSI 300 index returns (1, 5, 20 days) and 20-day index volatility', 'Bull/bear trend and volatility regimes for conditioning'],
+    ]
+
+    # Table 2: Verified model architectures, hyperparameters, and cutoff training settings
+    t2_hp_headers = ['Model', 'Architecture & capacity', 'Optimization, regularization & seeds', 'Cutoff training protocol']
+    t2_hp_rows = [
+        ['LightGBM [1]', '80 leaf-wise trees, ≤15 leaves, ≥300 samples/leaf, 127 bins', 'LR 0.035, L2 λ = 10, squared loss, deterministic, seed 73', '492,872 price / 490,746 rank; frozen'],
+        ['MASTER [2]', 'Width 256, 8-day lag, market gate, 4 temporal + 2 peer heads', 'Adam LR 10^{−5}, dropout 0.5, clip 1.0, ≤8 ep. (pat. 2), seeds 0–4', '120 fits (3 folds, 2 A800s); 10 CPU refits (42 ep.)'],
+        ['Ridge / 50:50', 'L2 linear price baseline; 50:50 yuan price & rank-pct. blend', 'Ridge α = 0.01N (Cholesky); train-only z-score', 'All labels realized by 10 Oct 2025'],
     ]
 
     # Table 2: Five-session closing-price error + 95% block bootstrap CI
@@ -53,19 +90,33 @@ def load_paper_tables():
         ('fusion', '50:50 blend'),
     ]
     t2_headers = ['Predictor', 'MAE', 'Median', '90th pct.', 'Ex-date MAE', 'MAE gain [95% CI] × 1,000']
+    best_mae = min(price.loc[(k, 'all'), 'mae_yuan'] for k, _ in p_labels)
+    best_med = min(price.loc[(k, 'all'), 'median_abs_error_yuan'] for k, _ in p_labels)
+    best_p90 = min(price.loc[(k, 'all'), 'p90_abs_error_yuan'] for k, _ in p_labels)
+    best_ex = min(price.loc[(k, 'ex_action'), 'mae_yuan'] for k, _ in p_labels)
+    best_gain = max(unc.loc[k, 'improvement'] for k, _ in p_labels if k != 'unchanged')
+
+    def mark_best(text: str, is_best: bool) -> str:
+        return f'**{{{text}}}' if is_best else text
+
     t2_rows = []
     for k, lbl in p_labels:
+        mae_v = price.loc[(k, 'all'), 'mae_yuan']
+        med_v = price.loc[(k, 'all'), 'median_abs_error_yuan']
+        p90_v = price.loc[(k, 'all'), 'p90_abs_error_yuan']
+        ex_v = price.loc[(k, 'ex_action'), 'mae_yuan']
         if k == 'unchanged':
             ci_str = 'Reference'
         else:
             r = unc.loc[k]
-            ci_str = f"{fmt(r.improvement * 1000, 2, True)} [{fmt(r.low * 1000, 1, True)}, {fmt(r.high * 1000, 1, True)}]"
+            ci_raw = f"{fmt(r.improvement * 1000, 2, True)} [{fmt(r.low * 1000, 1, True)}, {fmt(r.high * 1000, 1, True)}]"
+            ci_str = mark_best(ci_raw, r.improvement == best_gain)
         t2_rows.append([
             lbl,
-            fmt(price.loc[(k, 'all'), 'mae_yuan'], 4),
-            fmt(price.loc[(k, 'all'), 'median_abs_error_yuan'], 4),
-            fmt(price.loc[(k, 'all'), 'p90_abs_error_yuan'], 4),
-            fmt(price.loc[(k, 'ex_action'), 'mae_yuan'], 4),
+            mark_best(fmt(mae_v, 4), mae_v == best_mae),
+            mark_best(fmt(med_v, 4), med_v == best_med),
+            mark_best(fmt(p90_v, 4), p90_v == best_p90),
+            mark_best(fmt(ex_v, 4), ex_v == best_ex),
             ci_str,
         ])
 
@@ -197,14 +248,15 @@ def load_paper_tables():
     assert len(trade)==6 and len(orders)==4
     return {
         1: (t1_headers, t1_rows),
-        2: (t2_headers, t2_rows),
-        3: (['Selection rule', 'Top ten (%)', 'Universe (%)', 'Spread (pp)', 'Wins / 50', 'RankIC'], shortlist),
-        4: (['Strategy', 'End (CNY)', 'Net (%)', 'Excess (pp)', 'MDD (%)', 'Sharpe', 'Equity (%)', 'Cost (CNY)'], [row[:-1] for row in t3_rows]),
-        5: (['Strategy','Equity (%)','Net (%)','Weighted index (%)','Exposure effect','Residual'], exposure),
-        6: (['Stock','Rank','Side','Target','Filled','Costs (CNY)','Status'], trade),
-        7: (t4_headers, t4_rows),
-        8: (t5_headers, t5_rows),
-        9: (['Momentum with', 'End (CNY)', 'Net (%)', 'Excess (pp)', 'MDD (%)', 'Net / MDD', '2022 / 2023 / 2024 (%)'], [[r[0].replace('Momentum + ', '').replace('20-day momentum','No other signal'), *r[1:]] for r in t6_rows]),
+        2: (t2_hp_headers, t2_hp_rows),
+        3: (t2_headers, t2_rows),
+        4: (['Selection rule', 'Top ten (%)', 'Universe (%)', 'Spread (pp)', 'Wins / 50', 'RankIC'], shortlist),
+        5: (['Strategy', 'End (CNY)', 'Net (%)', 'Excess (pp)', 'MDD (%)', 'Sharpe', 'Equity (%)', 'Cost (CNY)'], [row[:-1] for row in t3_rows]),
+        6: (['Strategy','Equity (%)','Net (%)','Weighted index (%)','Exposure effect','Residual'], exposure),
+        7: (['Stock','Rank','Side','Target','Filled','Costs (CNY)','Status'], trade),
+        8: (t4_headers, t4_rows),
+        9: (t5_headers, t5_rows),
+        10: (['Momentum with', 'End (CNY)', 'Net (%)', 'Excess (pp)', 'MDD (%)', 'Net / MDD', '2022 / 2023 / 2024 (%)'], [[r[0].replace('Momentum + ', '').replace('20-day momentum','No other signal'), *r[1:]] for r in t6_rows]),
     }
 
 
@@ -340,7 +392,7 @@ def add_docx_table(d, headers, rows, width_cm: float, weights: list, left=(0,), 
     for col, cw in zip(t.columns, col_widths):
         col.width = cw
     margins = xml_el('w:tblCellMar')
-    for side, num in [('top', 28), ('bottom', 28), ('left', 44), ('right', 44)]:
+    for side, num in [('top', 22), ('bottom', 22), ('left', 40), ('right', 40)]:
         margins.append(xml_el('w:' + side, **{'w:w': num, 'w:type': 'dxa'}))
     t._tbl.tblPr.append(margins)
 
@@ -358,10 +410,9 @@ def add_docx_table(d, headers, rows, width_cm: float, weights: list, left=(0,), 
             p.style = 'Paper Cell'
             p.paragraph_format.keep_with_next = k < len(rows)
             p.alignment = WD_ALIGN_PARAGRAPH.LEFT if i in left else WD_ALIGN_PARAGRAPH.RIGHT
-            if (len(headers) == 3 and i == 1) or (len(headers) == 7 and i in (1,2,6) and len(rows)==6):
+            if (len(headers) == 4 and len(rows) == 4 and i == 1) or (len(headers) == 7 and i in (1,2,6) and len(rows)==6):
                 p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            r = p.add_run(str(val))
-            r.bold = (k == 0) or emphasized
+            add_rich_runs(p, str(val), bold=(k == 0) or emphasized)
             tcPr = cell._tc.get_or_add_tcPr()
             if k == 0 or k == len(rows):
                 border = xml_el('w:tcBorders')
@@ -395,14 +446,30 @@ def configure_document(document):
     set_section_columns(section, 1, COLUMN_GAP)
 
     style = document.styles['Normal']
-    set_typeface(style, 10.5)
-    style.paragraph_format.line_spacing = Pt(13.3)
-    style.paragraph_format.space_after = Pt(5)
+    set_typeface(style, 9.85)
+    style.paragraph_format.line_spacing = Pt(12.35)
+    style.paragraph_format.space_after = Pt(3.8)
+    style.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
     style.paragraph_format.widow_control = True
+    rPr = style._element.get_or_add_rPr()
+    for old_lang in list(rPr.findall(qn('w:lang'))):
+        rPr.remove(old_lang)
+    rPr.append(xml_el('w:lang', **{'w:val': 'en-US', 'w:eastAsia': 'zh-CN'}))
 
-    for name, size, before, after in [('Title', 21, 0, 9), ('Heading 1', 13, 3, 6), ('Heading 2', 11.5, 5, 4)]:
+    settings = document.settings.element
+    if settings.find(qn('w:autoHyphenation')) is None:
+        settings.append(xml_el('w:autoHyphenation', **{'w:val': '1'}))
+    if settings.find(qn('w:hyphenationZone')) is None:
+        settings.append(xml_el('w:hyphenationZone', **{'w:val': '360'}))
+
+    for name, size, before, after in [
+        ('Title', 21, 0, 9),
+        ('Heading 1', 12.6, 3, 5.5),
+        ('Heading 2', 11.1, 4.5, 3.5),
+    ]:
         style = document.styles[name]
         set_typeface(style, size, True)
+        style.font.color.rgb = BLACK
         paragraph = style.paragraph_format
         paragraph.space_before, paragraph.space_after = Pt(before), Pt(after)
         paragraph.line_spacing = 1.06
@@ -413,13 +480,14 @@ def configure_document(document):
             ppr.remove(rule)
 
     for name, size, line, before, after in [
-        ('Paper Caption', 9.2, 11.5, 4, 9),
-        ('Table Caption', 9.2, 11, 8, 5),
-        ('Paper Note', 8.8, 11, 5, 8),
-        ('Paper Cell', 9.1, 11, 0, 0),
-        ('Paper Graphic', 9, 10, 4, 0),
+        ('Paper Caption', 8.9, 10.8, 3.0, 6.5),
+        ('Table Caption', 9.0, 10.8, 6.0, 4.0),
+        ('Paper Note', 8.5, 10.4, 4.0, 6.0),
+        ('Paper Cell', 8.85, 10.5, 0, 0),
+        ('Paper Graphic', 9, 10, 3.0, 0),
+        ('Paper Equation', 9.6, 12.2, 2.0, 3.8),
         ('Paper Author', 10.5, 13.5, 0, 3),
-        ('Reference', 9, 10.3, 0, 2.0),
+        ('Reference', 8.35, 9.45, 0, 1.2),
         ('Section Break', 1, 1, 0, 0),
     ]:
         style = document.styles.add_style(name, WD_STYLE_TYPE.PARAGRAPH)
@@ -431,35 +499,42 @@ def configure_document(document):
         paragraph.keep_with_next = name in ('Paper Graphic', 'Table Caption')
         if name == 'Paper Graphic':
             paragraph.line_spacing = 1.0
-        if name in ('Paper Author', 'Paper Graphic'):
+        if name in ('Paper Author', 'Paper Graphic', 'Paper Caption'):
             paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        elif name in ('Table Caption', 'Paper Note', 'Reference', 'Paper Equation', 'Section Break'):
+            paragraph.alignment = WD_ALIGN_PARAGRAPH.LEFT
         if name == 'Reference':
             paragraph.left_indent, paragraph.first_line_indent = Cm(0.43), Cm(-0.43)
+        if name == 'Paper Equation':
+            from docx.enum.text import WD_TAB_ALIGNMENT
+            paragraph.tab_stops.add_tab_stop(Cm(3.75), WD_TAB_ALIGNMENT.CENTER)
+            paragraph.tab_stops.add_tab_stop(Cm(COL_W_CM), WD_TAB_ALIGNMENT.RIGHT)
 
     page_number(section.footer.paragraphs[0])
 
 
 FIGURES = {
-    1: ('fig2_master_original.png', FULL_W_CM),
-    2: ('fig1_lgb_original.png', COL_W_CM * 0.70),
-    3: ('fig3_price_forecast.png', FULL_W_CM * 0.91),
-    4: ('fig4_frozen_accounts.png', FULL_W_CM * 0.945),
-    5: ('fig5_drawdown_replay.png', COL_W_CM),
-    6: ('fig6_historical_ablations.png', FULL_W_CM * 0.965),
-    7: ('fig7_exploratory_hybrids.png', FULL_W_CM * 0.90),
+    1: ('fig2_master_original.png', FULL_W_CM * 0.86),
+    2: ('fig1_lgb_original.png', COL_W_CM * 0.55),
+    3: ('fig3_price_forecast.png', FULL_W_CM * 0.98),
+    4: ('fig4_frozen_accounts.png', FULL_W_CM * 0.98),
+    5: ('fig5_drawdown_replay.png', COL_W_CM * 0.98),
+    6: ('fig6_historical_ablations.png', FULL_W_CM * 0.98),
+    7: ('fig7_exploratory_hybrids.png', FULL_W_CM * 0.98),
 }
 WIDTHS = {
-    1: [3.64, 1.08, 12.28],
-    2: [3.45, 1.65, 1.9, 2, 2.5, 5.5],
-    3: [4.7, 2.5, 2.75, 2.6, 2.1, 2.35],
-    4: [3.75, 2.35, 1.55, 1.95, 1.85, 1.55, 1.95, 2.05],
-    5: [4.15, 2.3, 1.9, 3.55, 3.0, 2.1],
-    6: [2.35,1.45,1.9,2.4,2.1,3.05,3.75],
-    7: [5.6, 1.75, 1.75, 2.6, 2.6, 2.7],
-    8: [4.85, 4.05, 4.05, 4.05],
-    9: [3.3, 2.1, 1.5, 1.9, 1.8, 1.9, 4.5],
+    1: [2.75, 0.85, 7.15, 6.25],
+    2: [2.10, 4.95, 5.40, 4.55],
+    3: [3.45, 1.65, 1.9, 2, 2.5, 5.5],
+    4: [4.7, 2.5, 2.75, 2.6, 2.1, 2.35],
+    5: [3.75, 2.35, 1.55, 1.95, 1.85, 1.55, 1.95, 2.05],
+    6: [4.15, 2.3, 1.9, 3.55, 3.0, 2.1],
+    7: [2.35,1.45,1.9,2.4,2.1,3.05,3.75],
+    8: [5.6, 1.75, 1.75, 2.6, 2.6, 2.7],
+    9: [4.85, 4.05, 4.05, 4.05],
+    10: [3.3, 2.1, 1.5, 1.9, 1.8, 1.9, 4.5],
 }
-HIGHLIGHTS = {2:(4,), 3:(0,), 4:(0,), 5:(0,), 7:(0,), 9:(0,1,2)}
+HIGHLIGHTS = {4:(0,), 5:(0,), 6:(0,), 8:(0,), 10:(0,1,2)}
 
 
 def build_editable_docx(assets, output, author, author_class, student_id, repo_url, site_url,
@@ -498,7 +573,7 @@ def build_editable_docx(assets, output, author, author_class, student_id, repo_u
                    title.replace('\n',' ').replace('and Portfolio','and\nPortfolio'))
         heading_run = header.add_run(heading)
         heading_run.font.size = Pt(20 if zh else 19.5)
-        heading_run.font.color.rgb = RGBColor.from_string('112B4F')
+        heading_run.font.color.rgb = BLACK
         header.paragraph_format.line_spacing = Pt(26)
         header.paragraph_format.space_after = Pt(13)
         name = document.add_paragraph(style='Paper Author')
@@ -549,16 +624,20 @@ def build_editable_docx(assets, output, author, author_class, student_id, repo_u
             page_art(p, 'abstract-' + language, 'Abstract border', 506,
                      154 if zh else 172, 216.9 if zh else 213.3, 3)
             title_mark(p, 'rule-left', 94)
-            p.add_run(text).font.color.rgb = RGBColor.from_string('112B4F')
+            abs_run = p.add_run(text)
+            abs_run.font.size = Pt(13)
+            abs_run.font.color.rgb = BLACK
             title_mark(p, 'rule-right', 94)
             p.alignment = WD_ALIGN_PARAGRAPH.CENTER
             p.paragraph_format.space_before = Pt(15)
             p.paragraph_format.space_after = Pt(15)
         elif op == 'summary':
-            p = document.add_paragraph(text)
-            p.paragraph_format.left_indent = p.paragraph_format.right_indent = Cm(0.65)
+            p = document.add_paragraph()
+            p.paragraph_format.left_indent = p.paragraph_format.right_indent = Cm(0.62)
             p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-            p.paragraph_format.space_after = Pt(20)
+            p.paragraph_format.line_spacing = Pt(14.3 if zh else 12.15)
+            p.paragraph_format.space_after = Pt(22 if zh else 18)
+            add_rich_runs(p, text, size_pt=(9.75 if zh else 9.7))
         elif op in ('one','two','page'):
             columns(2 if op == 'two' else 1, new_page=op=='page')
         elif op == 'break':
@@ -572,7 +651,12 @@ def build_editable_docx(assets, output, author, author_class, student_id, repo_u
             p = document.add_paragraph()
             if len(args) > 1:
                 p.add_run(args[0] + ('  ' if zh else ' ')).bold = True
-            p.add_run(text)
+            add_rich_runs(p, text)
+        elif op == 'eq':
+            p = document.add_paragraph(style='Paper Equation')
+            p.add_run('\t')
+            add_rich_runs(p, args[0])
+            p.add_run('\t(' + args[1] + ')')
         elif op == 'fig':
             n = int(args[0])
             filename, width = FIGURES[n]
@@ -586,10 +670,12 @@ def build_editable_docx(assets, output, author, author_class, student_id, repo_u
         elif op == 'table':
             n = int(args[0])
             caption('Table Caption', n, text)
+            left_cols = (0,2,3) if n==1 else (0,1,2,3) if n==2 else (0,2,6) if n==7 else (0,)
             add_docx_table(document, *tables[n], FULL_W_CM, WIDTHS[n],
-                           left=(0,2) if n==1 else (0,2,6) if n==6 else (0,), highlight_rows=HIGHLIGHTS.get(n, ()))
+                           left=left_cols, highlight_rows=HIGHLIGHTS.get(n, ()))
         elif op == 'note':
-            document.add_paragraph(text, style='Paper Note')
+            p = document.add_paragraph(style='Paper Note')
+            add_rich_runs(p, text)
         else:
             raise ValueError(line)
     output.parent.mkdir(parents=True, exist_ok=True)

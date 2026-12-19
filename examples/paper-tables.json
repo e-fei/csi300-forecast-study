@@ -2,33 +2,66 @@
   "1": [
     [
       "Factor group",
-      "Count",
-      "Definition and lookback in trading sessions"
+      "No.",
+      "Feature definitions (signal-close lookback)",
+      "Economic rationale & signal captured"
     ],
     [
       [
-        "Trend and momentum",
+        "Trend & momentum",
         "6",
-        "Returns over 1, 5, 10 and 20 sessions and close relative to its 5- and 20-session means"
+        "1-, 5-, 10-, and 20-day returns; close vs. 5- and 20-day means",
+        "Short-to-medium price persistence, breakout, and reversion"
       ],
       [
-        "Risk and range",
+        "Risk & range",
         "6",
-        "5- and 20-day volatility, daily and 5-day mean (H − L)/C, close location, 20-day downside risk"
+        "5- and 20-day vol.; daily & 5-day (H − L)/C; close loc.; 20-day downside",
+        "Volatility clustering, intraday pressure, and left-tail risk"
       ],
       [
         "Trading activity",
         "4",
-        "Log ratios of 1- and 5-day mean volume and traded value to their respective 20-day means"
+        "Log ratios of 1- and 5-day mean volume & traded value to 20-day means",
+        "Abnormal liquidity surges, attention, and volume confirmation"
       ],
       [
         "Market conditions",
         "4",
-        "CSI 300 price index returns over 1, 5 and 20 sessions and 20-day return volatility"
+        "CSI 300 index returns (1, 5, 20 days) and 20-day index volatility",
+        "Bull/bear trend and volatility regimes for conditioning"
       ]
     ]
   ],
   "2": [
+    [
+      "Model",
+      "Architecture & capacity",
+      "Optimization, regularization & seeds",
+      "Cutoff training protocol"
+    ],
+    [
+      [
+        "LightGBM [1]",
+        "80 leaf-wise trees, ≤15 leaves, ≥300 samples/leaf, 127 bins",
+        "LR 0.035, L2 λ = 10, squared loss, deterministic, seed 73",
+        "492,872 price / 490,746 rank; frozen"
+      ],
+      [
+        "MASTER [2]",
+        "Width 256, 8-day lag, market gate, 4 temporal + 2 peer heads",
+        "Adam LR 10^{−5}, dropout 0.5, clip 1.0, ≤8 ep. (pat. 2), seeds 0–4",
+        "120 fits (3 folds, 2 A800s); 10 CPU refits (42 ep.)"
+      ],
+      [
+        "Ridge / 50:50",
+        "L2 linear price baseline; 50:50 yuan price & rank-pct. blend",
+        "Ridge α = 0.01N (Cholesky); train-only z-score",
+        "All labels realized by 10 Oct 2025"
+      ]
+    ]
+  ],
+  "3": [
     [
       "Predictor",
       "MAE",
@@ -58,8 +91,8 @@
         "LightGBM",
         "1.8437",
         "0.4488",
-        "3.8651",
-        "2.1152",
+        "**{3.8651}",
+        "**{2.1152}",
         "+1.03 [−10.6, +11.6]"
       ],
       [
@@ -72,15 +105,15 @@
       ],
       [
         "50:50 blend",
-        "1.8430",
-        "0.4457",
+        "**{1.8430}",
+        "**{0.4457}",
         "3.8715",
         "2.1373",
-        "+1.76 [−6.1, +9.2]"
+        "**{+1.76 [−6.1, +9.2]}"
       ]
     ]
   ],
-  "3": [
+  "4": [
     [
       "Selection rule",
       "Top ten (%)",
@@ -132,7 +165,7 @@
       ]
     ]
   ],
-  "4": [
+  "5": [
     [
       "Strategy",
       "End (CNY)",
@@ -206,7 +239,7 @@
       ]
     ]
   ],
-  "5": [
+  "6": [
     [
       "Strategy",
       "Equity (%)",
@@ -258,7 +291,7 @@
       ]
     ]
   ],
-  "6": [
+  "7": [
     [
       "Stock",
       "Rank",
@@ -325,7 +358,7 @@
       ]
     ]
   ],
-  "7": [
+  "8": [
     [
       "Architecture variant",
       "Gate",
@@ -369,7 +402,7 @@
       ]
     ]
   ],
-  "8": [
+  "9": [
     [
       "Ranker",
       "2022 (%)",
@@ -397,7 +430,7 @@
       ]
     ]
   ],
-  "9": [
+  "10": [
     [
       "Momentum with",
       "End (CNY)",
